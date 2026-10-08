@@ -36,6 +36,16 @@ STATIC_JS = """(strs)=>{
   return [...out];
 }"""
 
+MORE_JS = """(calls)=>{
+  const out = new Set();
+  for(const c of calls){
+    let html; try{ html = eval(c); }catch(e){ continue; }
+    const d = document.createElement('details'); d.innerHTML = '<summary>x</summary>' + html;
+    for(const x of FL.readAloud.sentences(FL.readAloud.textOf(d, {keepDetails:true}))) out.add(x);
+  }
+  return [...out];
+}"""
+
 def literals(src):
     i = src.find("const QUESTIONS"); j = src.rfind("const LESSONS=[")
     body = src[i:j] if i >= 0 and j > i else src
@@ -72,6 +82,9 @@ def main():
                 for x in pg.evaluate("t=>FL.readAloud.sentences(t)", t): sents.add(x)
             src = open(f, encoding="utf-8").read()
             sents |= set(pg.evaluate(STATIC_JS, literals(src)))
+            # "Tell me more" boxes: build each box exactly as the app does and read it the same way
+            calls = re.findall(r"more\((\s*'.*?'\s*(?:\+\s*'.*?'\s*)*)\)", src, re.S)
+            sents |= set(pg.evaluate(MORE_JS, calls))
             sents = {x for x in sents if re.search(r'[A-Za-z]{2,}|\d', x) and not re.search(r'[{}<>]|\.length|\+\w|\w\+', x)}
             allm[str(n)] = sorted(sents)
             print(f"M{n}: {len(sents)} sentences, {sum(len(s) for s in sents)} chars" + (f" errors={errs}" if errs else ""))
