@@ -137,28 +137,11 @@
   </header>
   <main id="main"></main>
 </div>
-
-<button id="tutorBtn" aria-label="Ask the tutor">Ask the tutor 💬</button>
-<div class="modal-overlay" id="tutorOverlay" onclick="if(event.target===this)toggleTutor(false)"></div>
-<div id="tutorPanel" role="dialog" aria-label="Tutor chat">
-  <div class="tp-head"><strong class="display">Tutor</strong><button onclick="toggleTutor(false)">✕ Close</button></div>
-  <div id="tlog"></div>
-  <div class="tp-quick">
-    <button onclick="quickAsk('Explain it differently')">Explain differently</button>
-    <button onclick="quickAsk('Make it easier')">Make it easier</button>
-    <button onclick="quickAsk('Give me an example')">Give example</button>
-    <button onclick="quickAsk('Quiz me')">Quiz me</button>
-  </div>
-  <div class="tp-in">
-    <input id="tin" placeholder="Ask about percentages…" onkeydown="if(event.key==='Enter')sendTutor()">
-    <button onclick="sendTutor()">Send</button>
-  </div>
-</div>
 <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261130"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 const MODULE_N = 16;
 /* =====================================================================
@@ -497,7 +480,6 @@ function finishMastery(pass){
       '<h1 class="display">One more try</h1>'+
       '<p>You got '+mastery.score+' of 5. The keys: % means out of 100, ½ = 0.50 = 50% are the same amount, and a discount subtracts the percent from the price.</p>'+
       '<button onclick="S.step=0;render()">Try again</button>'+
-      '<button class="btn-ghost" style="margin-top:10px" onclick="toggleTutor(true)">Talk with the tutor</button>'+
       '<button class="btn-ghost" style="margin-top:10px" onclick="goHome()">Back home</button>');
   }
 }
@@ -530,42 +512,6 @@ function goHome(){ _inLesson = false;
   show(html);
 }
 function startLesson(i){ FL.startLesson(S, i); saveState(); render(); }
-
-/* =====================================================================
-   TUTOR
-===================================================================== */
-let tHist=[];
-function toggleTutor(on){
-  document.getElementById("tutorPanel").classList.toggle("on",on);
-  document.getElementById("tutorOverlay").classList.toggle("on",on);
-  saveState();
-  if(on&&tHist.length===0) tMsg("a","Hi! Ask me anything about percentages and discounts — or tap a button below.");
-}
-document.getElementById("tutorBtn").onclick=()=>toggleTutor(true);
-function tMsg(who,txt){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=txt; document.getElementById("tlog").appendChild(d); d.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth"}); }
-function quickAsk(t){ document.getElementById("tin").value=t; sendTutor(); }
-async function sendTutor(){
-  const inp=document.getElementById("tin"); const txt=inp.value.trim(); if(!txt) return;
-  inp.value=""; tMsg("u",txt); tHist.push({role:"user",content:txt});
-  const think=document.createElement("div"); think.className="msg a"; think.innerHTML='<span class="spin" style="border-color:var(--ink);border-top-color:transparent"></span>';
-  document.getElementById("tlog").appendChild(think);
-  const sys="You are the tutor inside Module 16 (Percentages) of a financial-literacy app — the FINAL module of the Foundations + Money Math block. The learner may be a child or an adult. "+
-    "They know from earlier modules: money, trade, dollar, cent, coins, compare, add, subtract, buy, sell, pay, earn, spend, save, goal, multiply, divide, split, fraction, half, quarter, decimal, tenth, hundredth. From THIS module: percent (out of 100, same idea as hundredths with a % sign), 50% = 0.50 = half = the exact same amount (three costumes, one idea), 100% = the whole thing, discount (a price cut shown as percent off — subtract the percent amount from the price), and the quarter-coin trick for 25% (25% off = subtract one quarter of the price). "+
-    "STRICT RULES: never use these words (later modules): bank, deposit, interest, compound interest, invest, stock, budget, tax, tip calculation beyond simple discounts, percent increase/markup (only decrease/discount is taught here), percentage points vs percent distinction. Keep all percents simple round numbers (10%, 25%, 50%, 100%) tied to money and discounts only. If asked about earning percent on savings or interest, say warmly that's a wonderful question for a much later module. "+
-    "Story context: the trading post's '50% OFF' kite sign confused Kai; Rana revealed % just means out of 100; they matched fraction/decimal/percent costumes; a $4 kite at 50% off costs $2; a $1 candy at 25% off costs 75¢ (the quarter-coin trick). "+
-    "Never repeat a failed explanation — switch analogies (splitting a pizza into 100 tiny slices, a jar of 100 marbles, a 100-meter race). Keep answers under 80 words, warm, honest, never mark wrong ideas right. If asked 'Quiz me', ask ONE simple percent-of-money question and wait.";
-  try{
-    const controller=new AbortController(); const timeout=setTimeout(()=>controller.abort(),8000);
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,system:sys,messages:tHist.slice(-10)}),signal:controller.signal});
-    clearTimeout(timeout);
-    const data=await r.json();
-    const out=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").trim() || "I lost my thread. Ask again?";
-    think.remove(); tMsg("a",out); tHist.push({role:"assistant",content:out});
-  }catch(e){
-    think.remove(); tMsg("a","I can't think right now. Try again in a moment — or tap the word cards up top to review.");
-  }
-}
 
 /* ---------- boot ---------- */
 (async function(){

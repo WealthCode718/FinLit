@@ -213,31 +213,11 @@
   </header>
   <main id="main"></main>
 </div>
-
-<button id="tutorBtn" aria-label="Ask the tutor">Ask the tutor 💬</button>
-
-<div class="modal-overlay" id="tutorOverlay" onclick="if(event.target===this)toggleTutor(false)"></div>
-
-<div id="tutorPanel" role="dialog" aria-label="Tutor chat">
-  <div class="tp-head"><strong class="display">Tutor</strong><button onclick="toggleTutor(false)">✕ Close</button></div>
-  <div id="tlog"></div>
-  <div class="tp-quick">
-    <button onclick="quickAsk('Explain it differently')">Explain it differently</button>
-    <button onclick="quickAsk('Make it easier')">Make it easier</button>
-    <button onclick="quickAsk('Give me an example')">Give me an example</button>
-    <button onclick="quickAsk('Quiz me')">Quiz me</button>
-  </div>
-  <div class="tp-in">
-    <input id="tin" placeholder="Ask anything about this lesson…" onkeydown="if(event.key==='Enter')sendTutor()">
-    <button onclick="sendTutor()">Send</button>
-  </div>
-</div>
-
 <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261130"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 const MODULE_N = 1;
 /* =====================================================================
@@ -725,7 +705,7 @@ function renderTFM(qid,onDone){
   document.getElementById("tF").onclick=e=>pick(false,e.target);
 }
 
-/* ---------- explain-back with real AI scoring ---------- */
+/* ---------- explain-back: the words stay on this device ---------- */
 function explainBack(followup){
   const prompt = followup
     ? "One more thought: what would happen if shops stopped taking that paper?"
@@ -735,28 +715,11 @@ function explainBack(followup){
     '<h2 class="display">'+prompt+'</h2>'+
     '<textarea id="exp" placeholder="Type your answer…"></textarea>'+
     '<button id="sendExp">Send my answer</button><div id="fb" style="margin-top:12px"></div><div id="cont"></div>');
-  document.getElementById("sendExp").onclick=async ()=>{
+  document.getElementById("sendExp").onclick=()=>{
     const txt=document.getElementById("exp").value.trim();
     if(!txt) return;
-    const btn=document.getElementById("sendExp");
-    btn.innerHTML='<span class="spin"></span> Reading your answer…'; btn.disabled=true;
-    let verdict = await scoreExplain(txt, !!followup);
-    // No reliable reading helper? Never guess from keywords — ask a short check question instead.
-    if(!verdict){ checkBack(txt); return; }
-    btn.style.display='none'; // Hide the spinner button after scoring
-    const fb=document.getElementById("fb"), cont=document.getElementById("cont");
-    const say=(cls)=>{ const d=document.createElement("div"); d.className="feedback"+(cls?" "+cls:""); d.textContent=verdict.reply; fb.innerHTML=""; fb.appendChild(d); };
-    if(verdict.result==="pass"){
-      addXP(verdict.bonus?5:0);
-      say("good");
-      cont.innerHTML='<button onclick="finishMastery(true)">See my result</button>';
-    } else if(verdict.result==="borderline" && !followup){
-      say("");
-      cont.innerHTML='<button onclick="explainBack(true)">Answer the follow-up</button>';
-    } else {
-      say("bad");
-      cont.innerHTML='<button onclick="finishMastery(false)">See my result</button>';
-    }
+    // The answer is not sent anywhere. One fixed question on this page decides the result.
+    checkBack(txt);
   };
 }
 /* Offline check: the learner's own words are kept, then ONE fixed question
@@ -788,37 +751,6 @@ function checkBack(own){
     };
   });
 }
-async function scoreExplain(answer, isFollowup){
-  const sys = "You are a warm, honest tutor inside a financial-literacy app for beginners of all ages. "+
-   "The learner has just completed Module 1: What Is Money. They know ONLY these terms: money, worth, agree, plus everyday language. "+
-   "NEVER use these words: price, cost, buy, sell, earn, spend, save, bank, pay, currency, barter, economy, purchase, afford. "+
-   "Score their explanation of why a shop gives real food for a paper bill. "+
-   "PASS if they express in any words that money works because people/everyone agrees or trusts it will be accepted, OR that the paper itself is not the valuable part. "+
-   "BORDERLINE if partially there but unclear. FAIL if they say the paper itself is valuable or give no relevant reason. "+
-   "Award bonus true if they use their own fresh example or mention worth coming from wanting. "+
-   "Reply ONLY with JSON, no markdown fences: {\"result\":\"pass|borderline|fail\",\"bonus\":true|false,\"reply\":\"1-3 warm sentences to the learner, honest, using only permitted words\"}";
-  try{
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),8000);
-    const r = await fetch("https://api.anthropic.com/v1/messages",{
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,
-        system:sys,
-        messages:[{role:"user",content:(isFollowup?"(This is their answer to the follow-up question about shops no longer taking the paper.) ":"")+"Learner's answer: "+answer}]}),
-      signal:controller.signal
-    });
-    clearTimeout(timeout);
-    if(!r.ok) return null;
-    const data=await r.json();
-    const txt=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").replace(/```json|```/g,"").trim();
-    const v=JSON.parse(txt);
-    const okShape = v && ["pass","borderline","fail"].includes(v.result) &&
-      typeof v.bonus==="boolean" && typeof v.reply==="string" && v.reply.length>0 && v.reply.length<600;
-    return okShape ? v : null;
-  }catch(e){
-    return null;  // offline or bad reply: explainBack falls back to checkBack()
-  }
-}
 function finishMastery(explainPass){
   const pass = mastery.score>=4 && explainPass;
   if(pass && !S.masteryPassed){ S.masteryPassed=true; addXP(20); }
@@ -840,7 +772,6 @@ function finishMastery(explainPass){
       '<p>You got '+mastery.score+' of 5'+(explainPass?'':', and the big idea needs one more try')+'. That’s okay!</p>'+
       '<div class="card"><p><strong>The big idea:</strong> money works because everyone <strong>agrees</strong> to take it. Remember the shells? When people stopped taking them, they stopped being money.</p></div>'+
       '<button onclick="S.step=0;render()">Try the mastery check again</button>'+
-      '<button class="btn-ghost" style="margin-top:10px" onclick="toggleTutor(true)">Talk it through with the tutor</button>'+
       '<button class="btn-ghost" style="margin-top:10px" onclick="goHome()">Back to the island</button>');
   }
 }
@@ -872,39 +803,6 @@ function goHome(){ _inLesson = false;
   show(html);
 }
 function startLesson(i){ FL.startLesson(S, i); saveState(); render(); }
-
-/* =====================================================================
-   TUTOR — real AI, vocabulary-constrained
-===================================================================== */
-let tHist=[];
-function toggleTutor(on){ 
-  document.getElementById("tutorPanel").classList.toggle("on",on); 
-  document.getElementById("tutorOverlay").classList.toggle("on",on);
-  saveState(); // Save state when opening/closing tutor
-  if(on&&tHist.length===0) tMsg("a","Hi! I'm your tutor for this island. Ask me anything about money, worth, or the shell panic — or tap a button below."); 
-}
-document.getElementById("tutorBtn").onclick=()=>toggleTutor(true);
-function tMsg(who,txt){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=txt; document.getElementById("tlog").appendChild(d); d.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth"}); }
-function quickAsk(t){ document.getElementById("tin").value=t; sendTutor(); }
-async function sendTutor(){
-  const inp=document.getElementById("tin"); const txt=inp.value.trim(); if(!txt) return;
-  inp.value=""; tMsg("u",txt); tHist.push({role:"user",content:txt});
-  const think=document.createElement("div"); think.className="msg a"; think.innerHTML='<span class="spin" style="border-color:var(--ink);border-top-color:transparent"></span>';
-  document.getElementById("tlog").appendChild(think);
-  const sys="You are the tutor inside Module 1 (What Is Money?) of a financial-literacy app. The learner may be a child or an adult. "+
-    "They have learned ONLY: money (a form of payment: something you use to pay for things, and almost everyone will take it), worth (how much people want something), agree (money works because everyone agrees to take it) — plus the island story: Kai, shells, the trader chain, the storm and Rana's firewood, the Great Shell Panic (a big wave leaves shells everywhere, traders stop taking them, the village votes to fix the deal). The learners are young (about 7-11): use short sentences and simple words. "+
-    "STRICT RULES: never use or explain these words: price, cost, buy, sell, earn, spend, save, bank, pay, currency, barter, economy, interest, credit, invest, purchase, afford. If a question needs a future concept, say warmly that it's coming in a later module and answer what you can within bounds. "+
-    "Never repeat an explanation that failed — switch to a new analogy from the learner's world (stickers, game tokens, trading cards). Keep answers under 80 words, warm, honest, never marking a wrong idea as right. If asked to 'Quiz me', ask ONE simple question about money/worth/agree and wait.";
-  try{
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,system:sys,messages:tHist.slice(-10)})});
-    const data=await r.json();
-    const out=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").trim() || "Hmm, I lost my thread — ask me again?";
-    think.remove(); tMsg("a",out); tHist.push({role:"assistant",content:out});
-  }catch(e){
-    think.remove(); tMsg("a","I can't reach my thinking cap right now. Try again in a moment — or re-read the word cards on your shelf up top.");
-  }
-}
 
 /* ---------- boot ---------- */
 (async function(){

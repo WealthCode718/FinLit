@@ -8,12 +8,13 @@ reference resolves to a file in this repo. Prints one row per page.
     python3 tools/check-links --static   # files only
 """
 import functools, glob, http.server, json, os, re, socketserver, sys, threading
+from urllib.parse import urlparse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 # Grown-up feedback form. It is not a lesson, image, script, or font.
-ALLOWED_EXTERNAL = {"https://forms.gle/odfvAUXvkzT9qxp77"}
-# Tutor endpoint. Pages never call it on load; lessons work with it offline.
-TUTOR_URL = "https://api.anthropic.com/v1/messages"
+# The only address allowed to leave the app. It is behind the grown-up gate.
+GATED_FEEDBACK = "https://forms.gle/odfvAUXvkzT9qxp77"
+ALLOWED_EXTERNAL = {GATED_FEEDBACK}
 
 ASSET_EXT = (".js", ".css", ".json", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg",
              ".mp3", ".wav", ".ico", ".woff", ".woff2", ".ttf", ".otf")
@@ -130,8 +131,6 @@ def static_checks():
     def consider(page, url, bucket):
         if url.startswith("data:") or url.startswith("#") or url.startswith("mailto:") or url.startswith("javascript:"):
             return
-        if "api.anthropic.com" in url:
-            return
         if is_external(url):
             bare = strip_q(url)
             seen_external.add(bare)
@@ -228,13 +227,23 @@ def static_checks():
         ok("every hub card, next/previous, and back-to-hub target exists")
     if asset_n == 0:
         ok("every image, script, stylesheet, and font file exists")
-    extra = sorted(u for u in seen_external if u not in ALLOWED_EXTERNAL and "api.anthropic.com" not in u)
-    if extra:
-        fail("unexpected external URL(s): " + "; ".join(extra))
+    bad_hosts = []
+    for u in sorted(seen_external):
+        host = (urlparse(u).hostname or "").lower()
+        if u.rstrip("/") != GATED_FEEDBACK or host != "forms.gle":
+            bad_hosts.append(u if len(u) < 140 else u[:140])
+    if bad_hosts:
+        fail("http(s) host other than the gated feedback link: " + "; ".join(bad_hosts))
+    elif GATED_FEEDBACK not in seen_external:
+        fail("gated feedback link is missing")
     else:
-        ok("no external font or script CDN; lesson files stay relative")
-        notes.append("outbound (not an asset): grown-up feedback form " + next(iter(ALLOWED_EXTERNAL)))
-        notes.append("tutor fetch (not used on load): " + TUTOR_URL)
+        ok("the only outbound http(s) address is the gated feedback link")
+        notes.append("outbound, behind the grown-up check: " + GATED_FEEDBACK)
+    idx_gate = read(os.path.join(ROOT, "index.html"))
+    if 'href="' + GATED_FEEDBACK + '"' in idx_gate or "openGrownup" not in idx_gate:
+        fail("feedback link is not behind the grown-up gate")
+    else:
+        ok("feedback link opens only after openGrownup")
     return rows, names
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -283,6 +292,11 @@ def browser_checks(rows, names):
                 def on_resp(res, errs=errs):
                     if res.status >= 400:
                         errs.append(f"HTTP {res.status} {res.url.split('/')[-1][:80]}")
+                def on_req(req, errs=errs):
+                    host = (urlparse(req.url).hostname or "").lower()
+                    if host and host not in ("127.0.0.1", "localhost", "forms.gle"):
+                        errs.append("off-app host " + host)
+                pg.on("request", on_req)
                 pg.on("response", on_resp)
                 pg.on("console", lambda m, errs=errs: errs.append(m.type + " " + m.text[:140]) if m.type == "error" else None)
                 pg.goto(url + fn, wait_until="networkidle", timeout=30000)
@@ -351,6 +365,15 @@ def progress_checks():
             pg.goto(url + names[1], wait_until="networkidle")
             pg.wait_for_timeout(200)
             opened = pg.evaluate("()=>!!document.querySelector('h1')") and not errs
+            pg.goto(url + "index.html", wait_until="domcontentloaded")
+            pg.evaluate("()=>localStorage.setItem('finlit-start','25')")
+            pg.reload(wait_until="networkidle")
+            pg.wait_for_timeout(200)
+            old_start = pg.evaluate("""files => ({
+              kept: document.body.innerText.includes('Module 25'),
+              open: !!document.querySelector('a.mod-card[href="'+files[24]+'"]'),
+              teen: /13\\s*\\+/.test(document.body.innerText)
+            })""", names)
             ctx.close()
             browser.close()
     finally:
@@ -375,6 +398,10 @@ def progress_checks():
         fail("module 2 did not open on top of a corrupt save")
     else:
         ok("a module with a corrupt save still opens")
+    if not (old_start["kept"] and old_start["open"] and not old_start["teen"]):
+        fail(f"an old start at module 25 broke the hub: {old_start}")
+    else:
+        ok("a saved start at module 25 still opens and is not labeled 13+")
 
 def main():
     rows, names = static_checks()

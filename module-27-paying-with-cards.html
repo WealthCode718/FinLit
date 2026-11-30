@@ -200,27 +200,11 @@
   <main id="main"></main>
 </div>
 
-<button id="tutorBtn" aria-label="Ask the tutor">Ask the tutor 💬</button>
-<div class="modal-overlay" id="tutorOverlay" onclick="if(event.target===this)toggleTutor(false)"></div>
-<div id="tutorPanel" role="dialog" aria-label="Tutor chat">
-  <div class="tp-head"><strong class="display">Tutor</strong><button onclick="toggleTutor(false)">✕ Close</button></div>
-  <div id="tlog"></div>
-  <div class="tp-quick">
-    <button onclick="quickAsk('Explain it differently')">Explain differently</button>
-    <button onclick="quickAsk('Make it easier')">Make it easier</button>
-    <button onclick="quickAsk('Give me an example')">Give example</button>
-    <button onclick="quickAsk('Quiz me')">Quiz me</button>
-  </div>
-  <div class="tp-in">
-    <input id="tin" placeholder="Ask about debit and credit cards…" onkeydown="if(event.key==='Enter')sendTutor()">
-    <button onclick="sendTutor()">Send</button>
-  </div>
-</div>
 <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261130"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 const MODULE_N = 27;
 /* =====================================================================
@@ -286,14 +270,6 @@ const CFG = {
     '<p class="muted">Module 28: Your Credit Score.</p>'
 };
 
-const TUTOR_HELLO = "Hi! Ask me anything about debit cards, credit cards, or the bill — or tap a button below.";
-const TUTOR_SYS = "You are the tutor inside Module 27 (Paying with Cards) of a financial-literacy app, in the Credit block. The learner may be a child or an adult. "+
-  "They know from earlier modules: money, dollar, cent, add, subtract, buy, sell, pay, earn, spend, need, save, goal, percent, bank, deposit, withdraw, balance, checking, savings, transaction, notification, interest, grow, fee, overdraft, PIN, scam, budget, cushion, borrow, loan, lend, owe, debt. "+
-  "From THIS module: debit card (connected to checking; money leaves your own account right away; you can still overdraft if you don't look) and credit card (pays with the bank's money; every tap is a small loan; a bill arrives later; pay the WHOLE bill by the date on it and there is usually no interest; pay only part and the rest becomes debt that grows). Key danger: a credit card does not feel like spending because checking does not go down. Both cards are protected by a PIN that stays secret. "+
-  "TEACHING STYLE: concepts over calculations. Never calculate interest, rates, percentages or payoff time. "+
-  "STRICT RULES: never use these words (later modules): lender, credit score, due date, minimum payment, credit limit, APR, interest rate, grace period, bankruptcy, collections, invest, stock, tax, insurance. Say 'the date on the bill' instead of due date. If the learner uses a later word, answer briefly in plain words and say it is coming later. Never encourage a child to get or use a credit card; say that is for adults, and always with care. "+
-  "Story context: Nilo showed Kai two cards that look alike. His debit card spends his own checking money; his credit card is how he kept tapping for small things after the jacket without feeling it, until an $18 bill arrived. The learner sorted facts into debit or credit. "+
-  "Never repeat a failed explanation — switch analogies (a shop's name-book paid at the end of the month, a borrowed rod, a key to your own tin vs. a note that says 'the bank will pay'). Keep answers under 80 words, warm, honest, never mark wrong ideas right. If asked 'Quiz me', ask ONE simple 'debit or credit?' question and wait.";
 
 /* =====================================================================
    STATE + PERSISTENCE
@@ -632,7 +608,6 @@ function finishMastery(pass){
       '<h1 class="display">One more try</h1>'+
       '<p>You got '+mastery.score+' of 5. '+CFG.failKeys+'</p>'+
       '<button onclick="S.step=0;render()">Try again</button>'+
-      '<button class="btn-ghost" style="margin-top:10px" onclick="toggleTutor(true)">Talk with the tutor</button>'+
       '<button class="btn-ghost" style="margin-top:10px" onclick="goHome()">Back home</button>');
   }
 }
@@ -666,38 +641,6 @@ function goHome(){ _inLesson = false;
 }
 function startLesson(i){ FL.startLesson(S, i); saveState(); render(); }
 
-
-/* =====================================================================
-   TUTOR
-===================================================================== */
-let tHist=[];
-function toggleTutor(on){
-  document.getElementById("tutorPanel").classList.toggle("on",on);
-  document.getElementById("tutorOverlay").classList.toggle("on",on);
-  saveState();
-  if(on&&tHist.length===0) tMsg("a",TUTOR_HELLO);
-}
-document.getElementById("tutorBtn").onclick=()=>toggleTutor(true);
-function tMsg(who,txt){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=txt; document.getElementById("tlog").appendChild(d); d.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth"}); }
-function quickAsk(t){ document.getElementById("tin").value=t; sendTutor(); }
-async function sendTutor(){
-  const inp=document.getElementById("tin"); const txt=inp.value.trim(); if(!txt) return;
-  inp.value=""; tMsg("u",txt); tHist.push({role:"user",content:txt});
-  const think=document.createElement("div"); think.className="msg a"; think.innerHTML='<span class="spin" style="border-color:var(--ink);border-top-color:transparent"></span>';
-  document.getElementById("tlog").appendChild(think);
-  const sys=TUTOR_SYS;
-  try{
-    const controller=new AbortController(); const timeout=setTimeout(()=>controller.abort(),8000);
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,system:sys,messages:tHist.slice(-10)}),signal:controller.signal});
-    clearTimeout(timeout);
-    const data=await r.json();
-    const out=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").trim() || "I lost my thread. Ask again?";
-    think.remove(); tMsg("a",out); tHist.push({role:"assistant",content:out});
-  }catch(e){
-    think.remove(); tMsg("a","I can't think right now. Try again in a moment — or tap the word cards up top to review.");
-  }
-}
 
 /* ---------- boot ---------- */
 (async function(){

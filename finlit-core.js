@@ -230,8 +230,10 @@
 
 /* =====================================================================
    READ ALOUD — the app reads each lesson screen to the child.
-   Uses the browser's built-in voice (Web Speech API): free, no account,
-   works offline on most phones. Nothing is sent anywhere.
+   Uses a voice that is already on the device (SpeechSynthesisVoice.localService).
+   Network voices are never chosen. Recorded clips play first. If a line has
+   no clip and the device has no local voice, that line is skipped. If the
+   module has no clips and no local voice, the read-aloud button stays hidden.
    - A 🔊 button in the module header turns it on/off (remembered).
    - On by default in Modules 1–11 (young readers), off later on.
    - Reads each new screen, feedback after an answer, a "Tell me more"
@@ -248,15 +250,23 @@
   function getPref(){ try{ const v = localStorage.getItem(KEY); if(v === "1") return true; if(v === "0") return false; }catch(e){} return modN <= 11; }
   function setPref(on){ try{ localStorage.setItem(KEY, on ? "1" : "0"); }catch(e){} }
   let on = getPref();
-
-  /* ---- voice ---- */
   let voice = null;
+  let recorded = new Set();
+  let clipsKnown = false;
+
+  /* ---- voice: on-device only. A cloud voice can send the sentence off the device. ---- */
+  function isLocalVoice(v){
+    return !!(v && v.localService === true && !/google/i.test(v.name || ""));
+  }
   function pickVoice(){
-    const vs = synth.getVoices() || [];
-    const en = vs.filter(v => /^en(-|_)/i.test(v.lang));
-    const prefer = ["Samantha","Google US English","Microsoft Aria","Microsoft Jenny","Karen","Daniel","Moira"];
-    voice = prefer.map(n => en.find(v => v.name.indexOf(n) === 0)).find(Boolean)
-         || en.find(v => /en(-|_)US/i.test(v.lang) && v.localService) || en.find(v => /en(-|_)US/i.test(v.lang)) || en[0] || null;
+    const vs = (synth.getVoices() || []).filter(isLocalVoice);
+    const en = vs.filter(v => /^en(-|_)/i.test(v.lang || ""));
+    const pool = en.length ? en : vs;
+    const prefer = ["Samantha","Microsoft Aria","Microsoft Jenny","Karen","Daniel","Moira"];
+    voice = prefer.map(n => pool.find(v => v.name.indexOf(n) === 0)).find(Boolean)
+         || pool.find(v => /en(-|_)US/i.test(v.lang)) || pool[0] || null;
+    if(!isLocalVoice(voice)) voice = null;
+    syncReadControls();
   }
   pickVoice(); if(synth.onvoiceschanged !== undefined) synth.onvoiceschanged = pickVoice;
 
@@ -292,8 +302,8 @@
 
   /* ---- speaking (short chunks: some phones cut long ones off) ---- */
   /* Recorded voice: audio/mN.json lists the sentences that have a studio
-     recording (audio/mN/<id>.mp3). Anything not recorded falls back to the
-     device's own voice, sentence by sentence. */
+     recording (audio/c/<id>.mp3). Anything not recorded is spoken only by
+     an on-device voice. A missing clip with no local voice is skipped. */
   function sentences(text){
     return text.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(x => x.length > 1);
   }
@@ -303,9 +313,10 @@
     for(let i = 0; i < n.length; i++){ h ^= n.charCodeAt(i); h = Math.imul(h, 0x01000193); }
     return (h >>> 0).toString(16).padStart(8, "0");
   }
-  let recorded = new Set();
   fetch("audio/m" + modN + ".json", {cache:"no-cache"}).then(r => r.ok ? r.json() : [])
-    .then(list => { recorded = new Set(list); }).catch(() => {});
+    .then(list => { recorded = new Set(Array.isArray(list) ? list : []); })
+    .catch(() => { recorded = new Set(); })
+    .then(() => { clipsKnown = true; syncReadControls(); });
   const player = new Audio(); player.preload = "auto";
   let run = 0;
   function stopAll(){ run++; synth.cancel(); try{ player.pause(); }catch(e){} }
@@ -320,10 +331,10 @@
   }
   function sayDevice(s, token){
     return new Promise(res => {
-      if(token !== run) return res();
+      if(token !== run || !isLocalVoice(voice)) return res();
       const u = new SpeechSynthesisUtterance(s);
-      if(voice) u.voice = voice;
-      u.lang = voice ? voice.lang : "en-US"; u.rate = 0.9; u.pitch = 1.05;
+      u.voice = voice;
+      u.lang = voice.lang || "en-US"; u.rate = 0.9; u.pitch = 1.05;
       u.onend = u.onerror = () => res();
       synth.speak(u);
       setTimeout(res, 400 + s.length * 120);   // never hang if a phone drops onend
@@ -335,7 +346,8 @@
     for(const s of sentences(text)){
       if(token !== run) return;
       const id = clipId(s);
-      if(!(recorded.has(id) && await playClip(id, token))) await sayDevice(s, token);
+      const played = recorded.has(id) && await playClip(id, token);
+      if(!played && isLocalVoice(voice)) await sayDevice(s, token);
     }
   }
   FL.readAloud = { sentences, clipId, textOf };   // used by tools/voice_collect.py
@@ -344,7 +356,7 @@
   let unlocked = false;
   document.addEventListener("pointerdown", function(){
     if(unlocked) return; unlocked = true;
-    try{ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); }catch(e){}
+    if(isLocalVoice(voice)){ try{ const u = new SpeechSynthesisUtterance(" "); u.voice = voice; u.volume = 0; synth.speak(u); }catch(e){} }
     try{ player.muted = true; const p = player.play(); if(p && p.catch) p.catch(()=>{}); player.pause(); player.muted = false; }catch(e){}
   }, {capture:true});
 
@@ -364,7 +376,8 @@
     ".read-wrap button{width:auto; min-height:44px; min-width:44px; padding:8px 12px; border-radius:999px; font-size:14px; font-weight:700;"+
     " background:var(--card,#fff); color:var(--ink,#123a3f); border:2px solid #cfdcd8; white-space:nowrap}"+
     ".read-wrap .read-btn[aria-pressed='true']{background:var(--shell,#c96f4a); border-color:var(--shell,#c96f4a); color:#fff}"+
-    ".read-wrap .read-again[hidden]{display:none}";
+    ".read-wrap .read-again[hidden]{display:none}"+
+    ".read-wrap[hidden]{display:none}";
   document.head.appendChild(css);
   function paint(){
     btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -377,6 +390,13 @@
     if(on) readScreen(); else stopAll();
   });
   again.addEventListener("click", readScreen);
+  function syncReadControls(){
+    if(!clipsKnown || !wrap) return;
+    const can = isLocalVoice(voice) || recorded.size > 0;
+    wrap.hidden = !can;
+    if(!can){ on = false; stopAll(); }
+    paint();
+  }
   paint();
 
   /* ---- react to the page changing ---- */

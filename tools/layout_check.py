@@ -56,8 +56,6 @@ if __name__ == "__main__":
             if only and str(n) not in only: continue
             CUR[0] = n
             ctx = b.new_context(viewport={"width": 390, "height": 844}); pg = ctx.new_page()
-            pg.route("**/api.anthropic.com/**", lambda r: r.abort())
-            pg.route("**/fonts.g*/**", lambda r: r.abort())
             pg.goto(T.URL + T.name(f)); pg.wait_for_timeout(150)
             found = pg.evaluate(PROBE)
             for x in found: issues.setdefault(n, {}).setdefault(x, "home")

@@ -195,31 +195,11 @@
   </header>
   <main id="main"></main>
 </div>
-
-<button id="tutorBtn" aria-label="Ask the tutor">Ask the tutor 💬</button>
-
-<div class="modal-overlay" id="tutorOverlay" onclick="if(event.target===this)toggleTutor(false)"></div>
-
-<div id="tutorPanel" role="dialog" aria-label="Tutor chat">
-  <div class="tp-head"><strong class="display">Tutor</strong><button onclick="toggleTutor(false)">✕ Close</button></div>
-  <div id="tlog"></div>
-  <div class="tp-quick">
-    <button onclick="quickAsk('Explain it differently')">Explain differently</button>
-    <button onclick="quickAsk('Make it easier')">Make it easier</button>
-    <button onclick="quickAsk('Give me an example')">Give example</button>
-    <button onclick="quickAsk('Quiz me')">Quiz me</button>
-  </div>
-  <div class="tp-in">
-    <input id="tin" placeholder="Ask about dollars, cents, or coins…" onkeydown="if(event.key==='Enter')sendTutor()">
-    <button onclick="sendTutor()">Send</button>
-  </div>
-</div>
-
 <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261130"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 const MODULE_N = 3;
 /* =====================================================================
@@ -590,7 +570,6 @@ function finishMastery(pass){
       '<h1 class="display">One more try</h1>'+
       '<p>You got '+mastery.score+' of 5. Remember: <strong>100 cents = 1 dollar</strong>. In $2.35, the dot splits dollars from cents.</p>'+
       '<button onclick="S.step=0;render()">Try again</button>'+
-      '<button class="btn-ghost" style="margin-top:10px" onclick="toggleTutor(true)">Talk with the tutor</button>'+
       '<button class="btn-ghost" style="margin-top:10px" onclick="goHome()">Back home</button>');
   }
 }
@@ -623,41 +602,6 @@ function goHome(){ _inLesson = false;
   show(html);
 }
 function startLesson(i){ FL.startLesson(S, i); saveState(); render(); }
-
-/* =====================================================================
-   TUTOR
-===================================================================== */
-let tHist=[];
-function toggleTutor(on){
-  document.getElementById("tutorPanel").classList.toggle("on",on);
-  document.getElementById("tutorOverlay").classList.toggle("on",on);
-  saveState();
-  if(on&&tHist.length===0) tMsg("a","Hi! I'm your tutor. Ask me about dollars, cents, coins, or the money code.");
-}
-document.getElementById("tutorBtn").onclick=()=>toggleTutor(true);
-function tMsg(who,txt){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=txt; document.getElementById("tlog").appendChild(d); d.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth"}); }
-function quickAsk(t){ document.getElementById("tin").value=t; sendTutor(); }
-async function sendTutor(){
-  const inp=document.getElementById("tin"); const txt=inp.value.trim(); if(!txt) return;
-  inp.value=""; tMsg("u",txt); tHist.push({role:"user",content:txt});
-  const think=document.createElement("div"); think.className="msg a"; think.innerHTML='<span class="spin" style="border-color:var(--ink);border-top-color:transparent"></span>';
-  document.getElementById("tlog").appendChild(think);
-  const sys="You are the tutor inside Module 3 (Dollars & Cents) of a financial-literacy app. Learner may be a child or adult. "+
-    "They know: money, worth, agree, barter, trade, matching problem (earlier modules), plus dollar and cent (this module). "+
-    "Story: Kai's island uses shells; a mainland ferry arrived with dollars and cents; Kai makes 40¢ for an apple and 62¢ for thread with coins; 100 cents = 1 dollar; coins are penny 1¢, nickel 5¢, dime 10¢, quarter 25¢; $2.35 means 2 dollars 35 cents. "+
-    "NEVER use these words: price, cost, buy, sell, earn, spend, save, bank, pay, interest, credit, invest, budget. Say 'takes 40 cents' or 'trades for' instead of price words. "+
-    "Do NOT teach decimal arithmetic — the dot is just a separator between dollars and cents at this stage. "+
-    "The learners are young (about 7-11): use short sentences and simple words. Keep answers under 80 words, warm, honest. If asked 'Quiz me', ask ONE question about coins or reading amounts and wait. Never mark wrong ideas right. If asked about future topics, say warmly they're coming in a later module.";
-  try{
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,system:sys,messages:tHist.slice(-10)})});
-    const data=await r.json();
-    const out=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").trim() || "I lost my thread. Ask again?";
-    think.remove(); tMsg("a",out); tHist.push({role:"assistant",content:out});
-  }catch(e){
-    think.remove(); tMsg("a","I can't think right now. Try again in a moment — or re-read the money code card in Lesson 3.");
-  }
-}
 
 /* ---------- boot ---------- */
 (async function(){
