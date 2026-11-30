@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinLit — Your Financial Journey</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+  @import url('fonts/fraunces.css');
   :root{
     --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
     --sand:#f3ead8; --sand-deep:#e5d7bc; --shell:#c96f4a; --shell-soft:#f4e0d6;
@@ -105,8 +105,20 @@
   .feedback-bar{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
     background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:12px 16px; margin-bottom:10px; font-size:14px; color:var(--ink-soft)}
   .feedback-bar strong{color:var(--ink)}
-  .feedback-bar a{background:var(--shell); color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:10px 16px; min-height:44px; display:inline-flex; align-items:center; white-space:nowrap}
-  /* coming soon banner */
+  .feedback-bar button{font:inherit; background:var(--shell); color:#fff; text-decoration:none; font-weight:700; border:0; border-radius:999px; padding:10px 16px; min-height:44px; display:inline-flex; align-items:center; white-space:nowrap; cursor:pointer}
+  .grownup{position:fixed; inset:0; z-index:80; background:rgba(14,27,44,.55); display:flex; align-items:flex-end; justify-content:center; padding:16px}
+  .grownup[hidden]{display:none}
+  .grownup-card{background:#fff; color:var(--ink); border-radius:18px 18px 0 0; padding:22px 18px 28px; width:100%; max-width:560px; box-shadow:0 -8px 30px rgba(14,27,44,.25)}
+  .grownup-card h2{font-size:22px; margin-bottom:8px}
+  .grownup-card p{margin-bottom:12px}
+  .grownup-q{font-family:"Fraunces",Georgia,serif; font-size:28px; font-weight:700; margin:8px 0 12px}
+  .grownup-card input{font:inherit; width:100%; min-height:44px; padding:12px 14px; border:2px solid #d9e2de; border-radius:12px; margin-bottom:8px}
+  .grownup-miss{color:var(--bad); font-weight:700}
+  .grownup-row{display:flex; gap:10px; margin-top:8px}
+  .grownup-row button{font:inherit; font-weight:700; min-height:44px; border-radius:12px; cursor:pointer; flex:1}
+  .grownup-row .grownup-go{background:var(--ink); color:#fff; border:0}
+  .grownup-row .grownup-cancel{background:#fff; color:var(--ink); border:2px solid var(--ink)}
+  /* end-of-course note — all 52 modules are in the list above */
   .coming{
     background:var(--sand); border-radius:var(--radius); padding:16px 18px;
     text-align:center; margin-top:8px; color:var(--ink-soft); font-size:14px;
@@ -160,8 +172,21 @@
 
   <main id="main"></main>
 </div>
+<div id="grownup" class="grownup" hidden>
+  <div class="grownup-card" role="dialog" aria-modal="true" aria-labelledby="grownupTitle">
+    <h2 id="grownupTitle" class="display">Grown-ups only</h2>
+    <p>This opens a page outside FinLit. A grown-up answers the question to continue.</p>
+    <p id="grownupQ" class="grownup-q"></p>
+    <input id="grownupIn" inputmode="numeric" autocomplete="off" aria-label="Your answer">
+    <p id="grownupMiss" class="grownup-miss" hidden>That isn’t it. Here’s a new question, or you can cancel.</p>
+    <div class="grownup-row">
+      <button type="button" id="grownupCancel" class="grownup-cancel">Cancel</button>
+      <button type="button" id="grownupGo" class="grownup-go">Continue</button>
+    </div>
+  </div>
+</div>
 
-<script src="finlit-core.js?v=20261008"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 /* =====================================================================
    MODULE REGISTRY — add new modules here as they're built
@@ -717,7 +742,7 @@ const VOCAB = {
   }
 };
 
-const JOURNEY_MODULES = FL.PLANNED_TOTAL; // full planned course; progress counts built modules only
+const JOURNEY_MODULES = FL.PLANNED_TOTAL; // the shipped course: 52 modules, all of them in MODULES
 
 
 /* =====================================================================
@@ -728,11 +753,14 @@ const START_KEY = "finlit-start";
 const START_POINTS = [
   {mod:1,  emoji:"🐚", title:"New to money",            sub:"Start at the very beginning · ages 5–8"},
   {mod:12, emoji:"🧮", title:"Knows coins, adding and saving", sub:"Jump to Money Math (Module 12) · ages 8–10"},
-  {mod:17, emoji:"🏦", title:"Ready for banks",          sub:"Jump to Banking (Module 17) · ages 10–12"},
-  {mod:25, emoji:"💳", title:"Ready for credit, jobs and investing", sub:"Jump to Credit (Module 25) · ages 13+"}
+  {mod:17, emoji:"🏦", title:"Ready for banks",          sub:"Jump to Banking (Module 17) · ages 10–12"}
 ];
 const MODULE_WORDS = {"1": ["money", "worth", "agree"], "2": ["barter", "matching", "trade"], "3": ["dollar", "cent"], "4": ["compare", "equal"], "5": ["price", "cost"], "6": ["add", "total"], "7": ["subtract", "change"], "8": ["buy", "sell", "pay"], "9": ["earn", "work"], "10": ["spend", "need"], "11": ["save", "goal"], "12": ["multiply", "double"], "13": ["divide", "split"], "14": ["fraction", "half"], "15": ["decimal", "hundredth"], "16": ["percent", "discount"], "17": ["bank", "deposit"], "18": ["withdraw", "balance"], "19": ["checking", "savings"], "20": ["transaction", "notification"], "21": ["interest", "grow"], "22": ["fee", "overdraft"], "23": ["pin", "scam"], "24": ["budget", "cushion"], "25": ["borrow", "loan"], "26": ["owe", "debt"], "27": ["debitcard", "creditcard"], "28": ["creditscore", "duedate"], "29": ["lender", "minpay"], "30": ["employer", "wage"], "31": ["paycheck", "income"], "32": ["tax", "takehome"], "33": ["salestax", "receipt"], "34": ["taxreturn", "refund"], "35": ["risk", "loss"], "36": ["emergency", "efund"], "37": ["insurance", "premium"], "38": ["claim", "deductible"], "39": ["policy", "coverage"], "40": ["inflation", "buyingpower"], "41": ["invest", "return"], "42": ["stock", "profit"], "43": ["diversify", "invfund"], "44": ["compound", "longterm"], "45": ["risktol", "invplan"], "46": ["advertising", "value"], "47": ["contract", "rights"], "48": ["donate", "charity"], "49": ["fineprint", "compshop"], "50": ["retirement", "retacct"], "51": ["networth", "finplan"], "52": ["wellbeing", "habit"]};
-function getStart(){ try{ const v = parseInt(localStorage.getItem(START_KEY),10); return v>0 ? v : 0; }catch(e){ return 0; } }
+function getStart(){
+  /* Older saves may still say 25, from the removed 13+ shortcut. That number
+     only opens earlier modules; it does not crash and it is not offered again. */
+  try{ const v = parseInt(localStorage.getItem(START_KEY),10); return v>0 ? v : 0; }catch(e){ return 0; }
+}
 function setStart(n){ try{ if(n) localStorage.setItem(START_KEY, String(n)); else localStorage.removeItem(START_KEY); }catch(e){} }
 let pickingStart = false;
 
@@ -745,9 +773,10 @@ function setText(id, text){
 }
 /* =====================================================================
    LOAD PROGRESS FROM ALL MODULE STATES
-   Reads modN-state (window.storage, then localStorage). Older saves that
-   used mastered/passed still count. XP is a running total inside each
-   module, so the hub shows the highest value.
+   Reads modN-state (window.storage, then localStorage) for modules 1–52.
+   A module is mastered when masteryPassed is set, when an older save used
+   mastered/passed, or when its mastery lesson is marked done. Finishing
+   one module unlocks the next. Damaged saves are skipped, not crashed on.
 ===================================================================== */
 /* progress loading lives in finlit-core.js (FL.courseProgress) */
 
@@ -776,11 +805,10 @@ async function render(){
   }
 
   setText("xpBadge", totalXP + " XP");
-  // Progress is measured against the modules that exist; the rest of the roadmap is shown separately.
-  const available = MODULES.length, planned = Math.max(0, JOURNEY_MODULES - available);
-  setText("progText", totalMastered + " of " + available + " modules" + (planned ? " · " + planned + " more planned" : ""));
+  const courseTotal = JOURNEY_MODULES;
+  setText("progText", totalMastered + " of " + courseTotal + " modules");
   const progFill = document.getElementById("progFill");
-  if(progFill) progFill.style.width = (available ? totalMastered / available * 100 : 0).toFixed(1) + "%";
+  if(progFill) progFill.style.width = (courseTotal ? totalMastered / courseTotal * 100 : 0).toFixed(1) + "%";
 
   const blocks = {};
   MODULES.forEach(mod=>{
@@ -791,7 +819,7 @@ async function render(){
   let html = "";
   const FEEDBACK_URL = "https://forms.gle/odfvAUXvkzT9qxp77";   // early-access feedback form (PlayFinLit@gmail.com)
   html += '<div class="feedback-bar"><span><strong>Early access:</strong> free while we test. Grown-ups, tell us how it went!</span>'+
-          '<a href="'+FEEDBACK_URL+'" target="_blank" rel="noopener">💬 Send feedback</a></div>';
+          '<button type="button" id="sendFeedback">💬 Send feedback</button></div>';
 
   if(pickingStart || (!startAt && !anyProgress)){
     html += '<div class="start-card" id="startCard"><h2>Where should we start?</h2>'+
@@ -829,7 +857,7 @@ async function render(){
       const prev = progress[mod.id - 1];
       const prevMastered = mod.id === 1 || !!(prev && prev.mastered);
       const skipped = mod.id < startAt && !mastered;
-      const locked = !!(mod.comingSoon || (mod.id > 1 && mod.id > startAt && !mastered && !prevMastered && !started));
+      const locked = mod.id > 1 && mod.id > startAt && !mastered && !prevMastered && !started;
       const isActive = !mastered && !locked && !(skipped && !started);
       const statusIcon = mastered ? "✅ Done" : locked ? "🔒 Locked" : started ? "▶ Continue" : skipped ? "Open" : "▶ Start";
       const cardClass = mastered ? "done" : locked ? "locked" : isActive ? "active" : "";
@@ -850,7 +878,7 @@ async function render(){
       }
       inner += '</div><div class="mod-status '+cardClass+'">'+statusIcon+'</div></div>';
 
-      if(locked || mod.comingSoon){
+      if(locked){
         html += '<div class="mod-card locked" aria-disabled="true">'+inner+'</div>';
         return;
       }
@@ -858,10 +886,7 @@ async function render(){
     });
   });
 
-  // Coming soon teaser
-  html += (MODULES.length >= JOURNEY_MODULES)
-    ? '<div class="coming"><strong>🏝️ That’s the whole island!</strong>All '+MODULES.length+' modules are here. Replay any module, or tap a word above to review it.</div>'
-    : '<div class="coming"><strong>More modules coming soon</strong>Module '+(MODULES.length+1)+' is next. Check back soon!</div>';
+  html += '<div class="coming" id="journeyEnd"><strong>🏝️ That’s the whole island!</strong>All '+courseTotal+' modules are here. Replay any module, or tap a word above to review it.</div>';
 
   mainEl.innerHTML = html;
   mainEl.querySelectorAll(".start-opt").forEach(btn=>{
@@ -870,12 +895,15 @@ async function render(){
       setStart(n); pickingStart = false;
       render().then(()=>{
         const target = document.querySelector('a.mod-card[href="'+(MODULES.find(m=>m.id===n)||MODULES[0]).file+'"]');
-        if(target){ target.scrollIntoView({behavior:"smooth", block:"center"}); target.focus({preventScroll:true}); }
+        const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if(target){ target.scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"center"}); target.focus({preventScroll:true}); }
       });
     });
   });
   const changeBtn = document.getElementById("changeStart");
   if(changeBtn) changeBtn.addEventListener("click", ()=>{ pickingStart = true; render(); });
+  const feedbackBtn = document.getElementById("sendFeedback");
+  if(feedbackBtn) feedbackBtn.addEventListener("click", ()=> openGrownup(FEEDBACK_URL));
   const defEl = document.getElementById("wordDef");
   mainEl.querySelectorAll(".word-chip").forEach(btn=>{
     btn.addEventListener("click", ()=>{
@@ -897,6 +925,51 @@ async function render(){
     });
   });
 }
+
+/* Any link that leaves the app waits for a grown-up multiplication check. */
+let gateUrl = "", gateAns = 0;
+function newGateProblem(){
+  const a = 7 + Math.floor(Math.random() * 6);
+  const b = 7 + Math.floor(Math.random() * 6);
+  gateAns = a * b;
+  const q = document.getElementById("grownupQ");
+  const inp = document.getElementById("grownupIn");
+  const miss = document.getElementById("grownupMiss");
+  if(q) q.textContent = "What is " + a + " × " + b + "?";
+  if(inp) inp.value = "";
+  if(miss) miss.hidden = true;
+}
+function openGrownup(url){
+  if(!url) return;
+  gateUrl = url;
+  newGateProblem();
+  const box = document.getElementById("grownup");
+  if(!box) return;
+  box.hidden = false;
+  const inp = document.getElementById("grownupIn");
+  if(inp) inp.focus();
+}
+function closeGrownup(){
+  const box = document.getElementById("grownup");
+  if(box) box.hidden = true;
+  gateUrl = "";
+}
+function tryGrownup(){
+  const inp = document.getElementById("grownupIn");
+  const raw = inp ? inp.value.trim() : "";
+  if(raw === String(gateAns) && gateUrl){
+    const url = gateUrl;
+    closeGrownup();
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  newGateProblem();
+  const miss = document.getElementById("grownupMiss");
+  if(miss) miss.hidden = false;
+}
+document.getElementById("grownupCancel").addEventListener("click", closeGrownup);
+document.getElementById("grownupGo").addEventListener("click", tryGrownup);
+document.getElementById("grownupIn").addEventListener("keydown", e=>{ if(e.key==="Enter") tryGrownup(); });
 
 render();
 </script>

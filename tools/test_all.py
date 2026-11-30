@@ -168,9 +168,6 @@ def play_all(browser):
 def fresh(browser):
     ctx = browser.new_context(); pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.route("**/api.anthropic.com/**", lambda r: r.abort())       # tutor offline, as on GitHub Pages
-    pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
-    pg.route("**/fonts.gstatic.com/**", lambda r: r.abort())
     return ctx, pg, errs
 
 def home_xp(pg):

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinLit — Long-Term Goals — Module 50</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+  @import url('fonts/fraunces.css');
   :root{
     --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
     --sand:#f3ead8; --sand-deep:#e5d7bc; --shell:#c96f4a; --shell-soft:#f4e0d6;
@@ -209,27 +209,11 @@
   <main id="main"></main>
 </div>
 
-<button id="tutorBtn" aria-label="Ask the tutor">Ask the tutor 💬</button>
-<div class="modal-overlay" id="tutorOverlay" onclick="if(event.target===this)toggleTutor(false)"></div>
-<div id="tutorPanel" role="dialog" aria-label="Tutor chat">
-  <div class="tp-head"><strong class="display">Tutor</strong><button onclick="toggleTutor(false)">✕ Close</button></div>
-  <div id="tlog"></div>
-  <div class="tp-quick">
-    <button onclick="quickAsk('Explain it differently')">Explain differently</button>
-    <button onclick="quickAsk('Make it easier')">Make it easier</button>
-    <button onclick="quickAsk('Give me an example')">Give example</button>
-    <button onclick="quickAsk('Quiz me')">Quiz me</button>
-  </div>
-  <div class="tp-in">
-    <input id="tin" placeholder="Ask about retirement and long-term goals…" onkeydown="if(event.key==='Enter')sendTutor()">
-    <button onclick="sendTutor()">Send</button>
-  </div>
-</div>
 <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261008"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 const MODULE_N = 50;
 /* =====================================================================
@@ -294,14 +278,6 @@ const CFG = {
     '<p class="muted">Module 51: Your Money Plan.</p>'
 };
 
-const TUTOR_HELLO = "Hi! Ask me anything about retirement, retirement accounts, or long-term goals. Or tap a button below.";
-const TUTOR_SYS = "You are the tutor inside Module 50 (Long-Term Goals) of a financial-literacy app, the first module of the final block. The learner may be a child or an adult. "+
-  "They know from earlier modules: money, dollar, cent, add, subtract, multiply, price, cost, buy, pay, earn, work, spend, need, save, goal, budget, bank, deposit, withdraw, balance, savings, interest, grow, fee, scam, borrow, loan, debt, credit card, employer, wage, paycheck, income, tax, take-home pay, risk, emergency, emergency fund, insurance, policy, inflation, buying power, invest, return, stock, profit, diversify, investment fund, compound growth, long-term, risk tolerance, investment plan, advertising, value, contract, consumer rights, donate, charity, fine print, comparison shopping. "+
-  "From THIS module: retirement (the time in life when someone stops working for pay, usually when older; paychecks stop but needs don't) and retirement account (a special account for long-term money to live on in retirement; names and rules differ by place; often it gets extra help like an employer adding money or tax breaks; taking money out early can cost extra). "+
-  "Key points: retirement is paid for during working years, from money built up (savings, investments, retirement accounts), sometimes programs people pay into from their paychecks, and sometimes family; starting small and early beats starting big and late because of compound growth; retirement money doesn't replace the emergency fund; taking retirement money out early for wants can cost extra and loses decades of growth; if an employer adds money, read the fine print and try to get it. "+
-  "TEACHING STYLE: concepts over calculations. Never give a growth rate. Do not name country-specific account types, government programs, companies, or funds; say names and rules differ by place and suggest asking a trusted adult. No personal financial advice. "+
-  "Story context: Tavo, who has fished for thirty years, asked what he'll live on when he stops. Kai saw a lifetime bar (childhood, about 45 working years, maybe 20+ retired years) and opened Tavo's three buckets: what he built up over thirty years in the island fund, the island elders' program he paid into from every paycheck, and selling his boat plus a little family help. Then Kai compared Pua (starts $5 a week at 20, puts in about $11,700, has about $74,000 at 65) with Leo (starts $10 a week at 40, puts in about $13,000, has about $33,000 at 65), a smoothed picture where nothing is promised. "+
-  "Never repeat a failed explanation: switch examples (planting a tree you'll sit under later, a squirrel storing nuts for winter, a long voyage needing supplies packed early). Keep answers under 80 words, warm, honest, never mark wrong ideas right. If asked 'Quiz me', ask ONE simple 'short-term or long-term goal?' question and wait.";
 
 /* =====================================================================
    STATE + PERSISTENCE
@@ -715,8 +691,10 @@ function finishMastery(pass){
       '<h1 class="display" style="color:#fff">Module '+CFG.n+' complete</h1>'+
       '<p style="color:#cfe0ee">Quiz: '+mastery.score+'/5 ✓'+(CFG.badge||'')+'</p></div>'+
       '<div class="card">'+CFG.passStory+'</div>'+
-      (CFG.nextFile?'<button style="margin-bottom:10px" onclick="window.location.href=\''+CFG.nextFile+'\'">Continue to Module '+(CFG.n+1)+'</button>':'')+
-      '<button class="btn-ghost" style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🗺️ Back to all modules</button>'+
+      (CFG.nextFile
+        ? '<button style="margin-bottom:10px" onclick="window.location.href=\''+CFG.nextFile+'\'">Continue to Module '+(CFG.n+1)+'</button>'+
+          '<button class="btn-ghost" style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🗺️ Back to all modules</button>'
+        : '<button style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🏝️ Back to your journey</button>')+
       '<button class="btn-ghost" onclick="goHome()">Stay in Module '+CFG.n+'</button>');
     S.done[3]=true; saveState();
   } else {
@@ -724,7 +702,6 @@ function finishMastery(pass){
       '<h1 class="display">One more try</h1>'+
       '<p>You got '+mastery.score+' of 5. '+CFG.failKeys+'</p>'+
       '<button onclick="S.step=0;render()">Try again</button>'+
-      '<button class="btn-ghost" style="margin-top:10px" onclick="toggleTutor(true)">Talk with the tutor</button>'+
       '<button class="btn-ghost" style="margin-top:10px" onclick="goHome()">Back home</button>');
   }
 }
@@ -758,38 +735,6 @@ function goHome(){ _inLesson = false;
 }
 function startLesson(i){ FL.startLesson(S, i); saveState(); render(); }
 
-
-/* =====================================================================
-   TUTOR
-===================================================================== */
-let tHist=[];
-function toggleTutor(on){
-  document.getElementById("tutorPanel").classList.toggle("on",on);
-  document.getElementById("tutorOverlay").classList.toggle("on",on);
-  saveState();
-  if(on&&tHist.length===0) tMsg("a",TUTOR_HELLO);
-}
-document.getElementById("tutorBtn").onclick=()=>toggleTutor(true);
-function tMsg(who,txt){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=txt; document.getElementById("tlog").appendChild(d); d.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth"}); }
-function quickAsk(t){ document.getElementById("tin").value=t; sendTutor(); }
-async function sendTutor(){
-  const inp=document.getElementById("tin"); const txt=inp.value.trim(); if(!txt) return;
-  inp.value=""; tMsg("u",txt); tHist.push({role:"user",content:txt});
-  const think=document.createElement("div"); think.className="msg a"; think.innerHTML='<span class="spin" style="border-color:var(--ink);border-top-color:transparent"></span>';
-  document.getElementById("tlog").appendChild(think);
-  const sys=TUTOR_SYS;
-  try{
-    const controller=new AbortController(); const timeout=setTimeout(()=>controller.abort(),8000);
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,system:sys,messages:tHist.slice(-10)}),signal:controller.signal});
-    clearTimeout(timeout);
-    const data=await r.json();
-    const out=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").trim() || "I lost my thread. Ask again?";
-    think.remove(); tMsg("a",out); tHist.push({role:"assistant",content:out});
-  }catch(e){
-    think.remove(); tMsg("a","I can't think right now. Try again in a moment — or tap the word cards up top to review.");
-  }
-}
 
 /* ---------- boot ---------- */
 (async function(){

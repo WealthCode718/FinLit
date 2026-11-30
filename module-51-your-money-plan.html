@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinLit — Your Money Plan — Module 51</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+  @import url('fonts/fraunces.css');
   :root{
     --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
     --sand:#f3ead8; --sand-deep:#e5d7bc; --shell:#c96f4a; --shell-soft:#f4e0d6;
@@ -204,27 +204,11 @@
   <main id="main"></main>
 </div>
 
-<button id="tutorBtn" aria-label="Ask the tutor">Ask the tutor 💬</button>
-<div class="modal-overlay" id="tutorOverlay" onclick="if(event.target===this)toggleTutor(false)"></div>
-<div id="tutorPanel" role="dialog" aria-label="Tutor chat">
-  <div class="tp-head"><strong class="display">Tutor</strong><button onclick="toggleTutor(false)">✕ Close</button></div>
-  <div id="tlog"></div>
-  <div class="tp-quick">
-    <button onclick="quickAsk('Explain it differently')">Explain differently</button>
-    <button onclick="quickAsk('Make it easier')">Make it easier</button>
-    <button onclick="quickAsk('Give me an example')">Give example</button>
-    <button onclick="quickAsk('Quiz me')">Quiz me</button>
-  </div>
-  <div class="tp-in">
-    <input id="tin" placeholder="Ask about net worth and building a money plan…" onkeydown="if(event.key==='Enter')sendTutor()">
-    <button onclick="sendTutor()">Send</button>
-  </div>
-</div>
 <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261008"></script>
+<script src="finlit-core.js?v=20261130b"></script>
 <script>
 const MODULE_N = 51;
 /* =====================================================================
@@ -287,14 +271,6 @@ const CFG = {
     '<p class="muted">Module 52: The Final Island Challenge.</p>'
 };
 
-const TUTOR_HELLO = "Hi! Ask me anything about net worth, building a financial plan, or keeping it up to date. Or tap a button below.";
-const TUTOR_SYS = "You are the tutor inside Module 51 (Your Money Plan) of a financial-literacy app, part of the final block. The learner may be a child or an adult. "+
-  "They know from earlier modules: money, dollar, cent, add, subtract, price, cost, buy, sell, pay, earn, spend, need, save, goal, budget, cushion, bank, savings, checking, interest, fee, scam, borrow, loan, owe, debt, credit card, minimum payment, wage, paycheck, income, tax, take-home pay, risk, emergency fund, insurance, premium, inflation, buying power, invest, return, stock, diversify, investment fund, compound growth, long-term, risk tolerance, investment plan, advertising, value, contract, donate, charity, fine print, comparison shopping, retirement, retirement account. "+
-  "From THIS module: net worth (everything you own minus everything you owe; things count at what someone would pay for them now) and financial plan (your whole money picture on one page, in order: know your take-home income; budget for needs, insurance, and a little giving; build an emergency fund; pay off costly debt; then invest for the long term including a retirement account; with room for goals and fun; check it whenever life changes). "+
-  "Key points: a high income or a big house doesn't mean a high net worth if you owe a lot; net worth grows by saving, investing, and paying off debt, and shrinks by borrowing for wants; when you get a raise, split it between enjoying and your goals; when income drops, the emergency fund and cutting wants come first; when prices rise, update the budget; a plan is a guide, not a cage. "+
-  "TEACHING STYLE: concepts over calculations; simple adding and subtracting are fine. No personal financial advice; for real situations suggest a trusted adult. Never name real companies, products, or programs. "+
-  "Story context: Kai sorted his things into own (savings $50, emergency fund $60, island fund $140, his boat worth $300 if sold today, a fancy jacket worth only $20 now though it cost $60) and owe (a $20 credit card balance and $10 he borrowed from Mika). Own $570, owe $30, net worth $540. Then he built his financial plan in five steps and practiced check-ups: a raise, a lost job, rising prices, and a new goal. "+
-  "Never repeat a failed explanation: switch examples (a backpack of things vs. IOUs, a seesaw with own on one side and owe on the other, a map for a trip). Keep answers under 80 words, warm, honest, never mark wrong ideas right. If asked 'Quiz me', ask ONE simple 'own or owe?' question and wait.";
 
 /* =====================================================================
    STATE + PERSISTENCE
@@ -679,8 +655,10 @@ function finishMastery(pass){
       '<h1 class="display" style="color:#fff">Module '+CFG.n+' complete</h1>'+
       '<p style="color:#cfe0ee">Quiz: '+mastery.score+'/5 ✓'+(CFG.badge||'')+'</p></div>'+
       '<div class="card">'+CFG.passStory+'</div>'+
-      (CFG.nextFile?'<button style="margin-bottom:10px" onclick="window.location.href=\''+CFG.nextFile+'\'">Continue to Module '+(CFG.n+1)+'</button>':'')+
-      '<button class="btn-ghost" style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🗺️ Back to all modules</button>'+
+      (CFG.nextFile
+        ? '<button style="margin-bottom:10px" onclick="window.location.href=\''+CFG.nextFile+'\'">Continue to Module '+(CFG.n+1)+'</button>'+
+          '<button class="btn-ghost" style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🗺️ Back to all modules</button>'
+        : '<button style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🏝️ Back to your journey</button>')+
       '<button class="btn-ghost" onclick="goHome()">Stay in Module '+CFG.n+'</button>');
     S.done[3]=true; saveState();
   } else {
@@ -688,7 +666,6 @@ function finishMastery(pass){
       '<h1 class="display">One more try</h1>'+
       '<p>You got '+mastery.score+' of 5. '+CFG.failKeys+'</p>'+
       '<button onclick="S.step=0;render()">Try again</button>'+
-      '<button class="btn-ghost" style="margin-top:10px" onclick="toggleTutor(true)">Talk with the tutor</button>'+
       '<button class="btn-ghost" style="margin-top:10px" onclick="goHome()">Back home</button>');
   }
 }
@@ -722,38 +699,6 @@ function goHome(){ _inLesson = false;
 }
 function startLesson(i){ FL.startLesson(S, i); saveState(); render(); }
 
-
-/* =====================================================================
-   TUTOR
-===================================================================== */
-let tHist=[];
-function toggleTutor(on){
-  document.getElementById("tutorPanel").classList.toggle("on",on);
-  document.getElementById("tutorOverlay").classList.toggle("on",on);
-  saveState();
-  if(on&&tHist.length===0) tMsg("a",TUTOR_HELLO);
-}
-document.getElementById("tutorBtn").onclick=()=>toggleTutor(true);
-function tMsg(who,txt){ const d=document.createElement("div"); d.className="msg "+who; d.textContent=txt; document.getElementById("tlog").appendChild(d); d.scrollIntoView({behavior:(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth"}); }
-function quickAsk(t){ document.getElementById("tin").value=t; sendTutor(); }
-async function sendTutor(){
-  const inp=document.getElementById("tin"); const txt=inp.value.trim(); if(!txt) return;
-  inp.value=""; tMsg("u",txt); tHist.push({role:"user",content:txt});
-  const think=document.createElement("div"); think.className="msg a"; think.innerHTML='<span class="spin" style="border-color:var(--ink);border-top-color:transparent"></span>';
-  document.getElementById("tlog").appendChild(think);
-  const sys=TUTOR_SYS;
-  try{
-    const controller=new AbortController(); const timeout=setTimeout(()=>controller.abort(),8000);
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:300,system:sys,messages:tHist.slice(-10)}),signal:controller.signal});
-    clearTimeout(timeout);
-    const data=await r.json();
-    const out=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("").trim() || "I lost my thread. Ask again?";
-    think.remove(); tMsg("a",out); tHist.push({role:"assistant",content:out});
-  }catch(e){
-    think.remove(); tMsg("a","I can't think right now. Try again in a moment — or tap the word cards up top to review.");
-  }
-}
 
 /* ---------- boot ---------- */
 (async function(){
