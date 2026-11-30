@@ -24,17 +24,17 @@ Organization enrollment:
 
 Fee waiver: nonprofits, accredited schools, and government bodies can request one, and they must not sell digital goods. A person or a one-person business cannot. [Fee waivers](https://developer.apple.com/help/account/membership/fee-waivers/). FinLit has no in-app purchases, but a personal developer still pays the 99 USD.
 
-What you do yourself in App Store Connect, after the blockers in [review-checklist.md](review-checklist.md) are fixed:
+What you do yourself in App Store Connect:
 
 1. Create the app record. Bundle ID must match the iOS shell.
 2. Set the name, subtitle, description, keywords, and category from [listing.md](listing.md).
 3. Set the privacy policy URL and the support URL to the live `privacy.html` and `support.html` pages. Fill in the `[OWNER: …]` lines first.
 4. Complete the age-rating questionnaire with the answers in the listing. Choose **Made for Kids, ages 9–11** only when you are sure. That choice is locked after approval.
-5. Privacy nutrition labels. Use the “after the blockers are removed” column in the checklist. If any network call remains, use the “this code today” column instead.
-6. Export compliance. The course uses HTTPS for the calls that still exist and does not add its own encryption. Answer the standard encryption question honestly for the binary you upload. Typical exempt answer for HTTPS-only: yes, it uses encryption, and it qualifies for the exemption. Confirm against the build.
+5. Privacy nutrition labels. Answer **Data Not Collected**, matching the table in [review-checklist.md](review-checklist.md).
+6. Export compliance. The course does not add its own encryption. The grown-up feedback page is opened in the browser. Answer the standard encryption question honestly for the binary you upload. A typical exempt answer, when the only encryption is the platform’s, is: yes, it uses encryption, and it qualifies for the exemption. Confirm against the build.
 7. Upload screenshots from [screenshots-plan.md](screenshots-plan.md) and a 1024 × 1024 icon.
 8. Content rights: you own the course, or you have rights to the art, the voice recordings, and the text.
-9. Upload the iOS build from the shell branch. This pack does not build or upload it.
+9. Upload the iOS build from the `ios/` project. This pack does not build or upload it.
 10. Submit for review. In the review notes, say the app is a bundled course, progress is on device, and there are no third-party ads or analytics. Offer a parent note if any grown-up control remains.
 
 A custom terms page is not required for this free app with no accounts. Apple’s standard license agreement can cover the download. Do not add a terms link that leaves the app unless it sits behind a parental gate.
@@ -56,13 +56,13 @@ What you do yourself in Play Console:
 2. Store listing from [listing.md](listing.md): short description, full description, 512 × 512 icon, 1024 × 500 feature graphic, phone screenshots, and tablet screenshots if tablets are supported.
 3. Privacy policy URL: the live `privacy.html`.
 4. App category: Education.
-5. Target audience: Ages 6–8 and Ages 9–12, after the “ages 13+” label is changed. Ads: no. In-app purchases: no.
-6. Content rating questionnaire, using the answers in the listing. Finish this only for the binary you will ship. If the Anthropic call is still in the binary, you must answer that user text is shared with a third party.
-7. Data safety form, using the checklist. Declare every SDK the shell adds, not only the course pages.
-8. Families policy declaration. Opt into Teacher Approved only after the checklist blockers are pass. Inclusion is not guaranteed.
+5. Target audience: Ages 6–8 and Ages 9–12. Ads: no. In-app purchases: no.
+6. Content rating questionnaire, using the answers in the listing. “Shares information the user typed with a third party” is No.
+7. Data safety form: the app does not collect or share the listed data types. See [review-checklist.md](review-checklist.md).
+8. Families policy declaration. You can opt into Teacher Approved. Inclusion is not guaranteed.
 9. News apps, government, financial features: the course teaches about banks and taxes. It does not move real money, offer credit, or give personalized advice. Answer the financial-features questions to match that. If Play asks whether you are a bank or a lender, the answer is no.
 10. Closed test (personal accounts), then production. Sign the Play policies yourself.
-11. Upload the Android App Bundle from the shell branch. This pack does not build or upload it.
+11. Upload the Android App Bundle from the `android/` project. This pack does not build or upload it.
 
 ## Ongoing cost
 
@@ -73,13 +73,12 @@ What you do yourself in Play Console:
 | Apple commission | Only if you sell the app or an in-app purchase | Not used. Keep FinLit free |
 | Google service fee | Only if you sell digital goods | Not used |
 
-There is no FinLit hosting bill for progress, because progress is not uploaded. GitHub Pages for the privacy and support URLs is the existing site. If you later add a real tutor server, that is a new cost and a new privacy review. Do not add it for the children’s submission.
+There is no FinLit hosting bill for progress, because progress is not uploaded. GitHub Pages for the privacy and support URLs is the existing site.
 
-## Shell notes for the other branch
+## The iOS and Android projects
 
-This pack does not edit `ios/` or `android/`. Whoever builds the shell should:
+`ios/` and `android/` are already in the repo. `capacitor.config.json` loads the bundled site (`webDir`: `www`, `hostname`: `localhost`), not the public GitHub Pages URL. A thin wrapper of a website would fail the Families rule that an app must not merely be a web view of a site ([Families policy](https://support.google.com/googleplay/android-developer/answer/9893335), requirement 2).
 
-- Bundle these HTML files inside the app. Do not point the WebView at `https://wealthcode718.github.io/FinLit/`. A thin wrapper of a website fails the Families rule that an app must not merely be a web view of a site ([Families policy](https://support.google.com/googleplay/android-developer/answer/9893335), requirement 2).
-- Not add an advertising ID permission, analytics, crash reporting, or location.
-- Keep `AD_ID` off. Apps that solely target children should not request it on Android 13 and later ([Families data practices](https://support.google.com/googleplay/android-developer/answer/11043825)).
-- Include `privacy.html` and `support.html` in the bundled files so the footer links work offline.
+`AndroidManifest.xml` requests `INTERNET` so the grown-up feedback page can open. It does not request `AD_ID`. Keep it that way. Apps that solely target children should not request the advertising ID on Android 13 and later ([Families data practices](https://support.google.com/googleplay/android-developer/answer/11043825)). Do not add analytics, crash reporting, or location.
+
+Include `privacy.html` and `support.html` in the bundled files so the footer links work offline.

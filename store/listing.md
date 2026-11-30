@@ -1,6 +1,6 @@
 # FinLit store listing
 
-Copy for App Store Connect and Google Play Console. Limits below were checked against the store rules linked in [review-checklist.md](review-checklist.md). Do not upload a build until the blockers in that checklist are fixed. The description does not advertise the tutor: the tutor call sends typed text to Anthropic and does not include an API key, so it cannot answer.
+Copy for App Store Connect and Google Play Console. Limits below were checked against the store rules linked in [review-checklist.md](review-checklist.md). The course does not collect personal information. Lesson progress stays in `localStorage` on the device.
 
 The sentences that say the app is for children are for a listing that is in the Apple Kids Category and declared child-directed on Google Play. Guideline 2.3.8 reserves words like “for kids” and “for children” for the Kids Category. If you do not enter that category, delete those sentences from the name, subtitle, description, and screenshots.
 
@@ -29,7 +29,7 @@ FinLit is a financial-literacy course told as one story. Kai, a kid on an island
 
 Fifty-two short modules. Each module has three lessons and a mastery check. Modules unlock in order. A grown-up can pick a later starting point when the learner already knows the basics. Earlier modules stay open.
 
-Progress, points, and vocabulary stay on the device. There is no account. There are no ads and nothing to buy. Points are a lesson score. They are not money and they cannot be spent.
+Progress, points, and vocabulary stay on the device. FinLit does not collect personal information. There is no account. There are no ads and nothing to buy. Points are a lesson score. They are not money and they cannot be spent.
 
 Lessons can be read aloud. Reading starts on for Modules 1–11, for younger readers, and stays off later until you turn it on. The course does not use the microphone.
 
@@ -54,11 +54,11 @@ money,budget,saving,bank,coins,allowance,credit,math,learn,spend,earn,tax,goal,j
 - Secondary category: none.
 - Kids Category: **Made for Kids, ages 9–11**.
 
-Age-band reasoning: Apple’s Kids bands are 5 and under, 6–8, and 9–11 ([Categories and Discoverability](https://developer.apple.com/app-store/categories/), [Design safe and age-appropriate experiences](https://developer.apple.com/kids/)). The full course includes credit, jobs, taxes, insurance, and investing (modules 25–52). Those lessons use short sentences and do not add mature content, but they are written for older children. The home page’s own labels agree that the later start is “ages 10–12” and “ages 13+” (`START_POINTS` in `index.html`). Ages 9–11 is the Kids band that fits the whole 52-module app.
+Age-band reasoning: Apple’s Kids bands are 5 and under, 6–8, and 9–11 ([Categories and Discoverability](https://developer.apple.com/app-store/categories/), [Design safe and age-appropriate experiences](https://developer.apple.com/kids/)). The full course includes credit, jobs, taxes, insurance, and investing (modules 25–52). Those lessons use short sentences and do not add mature content, but they are written for older children. The home page’s starting points are ages 5–8, 8–10, and 10–12 (`START_POINTS` in `index.html`). There is no older starting option. Ages 9–11 is the Kids band that fits the whole 52-module app.
 
-Do not pick **5 and under**. The course is not a preschool app. Do not pick **6–8** as the band for the whole app if the later modules ship in the same binary; a reviewer can decide the credit and tax lessons are not “made for” ages 6–8 even though they are not violent or sexual.
+Do not pick **5 and under**. The course is not a preschool app. Do not pick **6–8** as the band for the whole app while the later modules ship in the same binary; a reviewer can decide the credit and tax lessons are not “made for” ages 6–8 even though they are not violent or sexual.
 
-The on-screen strings “ages 5–8” and “ages 13+” fight a single band that stops at 11. Change those labels to describe skill (“New to money”, “Already knows banks”) before review. That edit is outside this pack. Made for Kids cannot be changed after the app is approved ([Set an app age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)).
+Made for Kids cannot be changed after the app is approved ([Set an app age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)).
 
 Calculated content rating from the questionnaire below should be **4+**. Made for Kids is allowed when the calculated rating is 4+ or 9+. Choosing the 9–11 band does not mean the content is objectionable. It means the audience for the full course is older elementary school.
 
@@ -67,9 +67,9 @@ Calculated content rating from the questionnaire below should be **4+**. Made fo
 - App category: **Education**.
 - Target age groups to select: **Ages 6–8** and **Ages 9–12**.
 - Do not select **Ages 5 and under**. Google tells you to select that group only for apps designed for babies, toddlers, and preschool ([Families policy](https://support.google.com/googleplay/android-developer/answer/9893335), [Target audience](https://support.google.com/googleplay/android-developer/answer/9867159)). Modules 1–11 are early-elementary, with read-aloud on by default (`finlit-core.js`).
-- Do not select ages 13–17 or 18+ if you want a children-only Families app. The home page currently says “ages 13+” for the credit starting point. That string can make Play treat the audience as mixed. Mixed audience adds a neutral age screen and stricter rules about SDKs. Change the string, or declare the older groups and build the age screen.
+- Do not select ages 13–17 or 18 and over. The home page does not offer a starting point for those ages. Adding them would make the app a mixed audience and would require a neutral age screen.
 - Ads declaration: the app does not show ads. Say so. Do not opt into ad SDKs.
-- **Teacher Approved:** after the app complies with the Families policy, you may opt in to be rated for Teacher Approved. Google does not guarantee inclusion. The program looks for apps that are age-appropriate, thoughtfully designed, and fun or inspiring ([what the badge means](https://support.google.com/googleplay/answer/6209531)). FinLit’s course shape fits that ask. The tutor request, the ungated feedback link, and the font request have to be gone first, or the app is not Families-compliant and cannot get the badge.
+- **Teacher Approved:** you may opt in to be rated for Teacher Approved. Google does not guarantee inclusion. The program looks for apps that are age-appropriate, thoughtfully designed, and fun or inspiring ([what the badge means](https://support.google.com/googleplay/answer/6209531)). The course matches that ask: no ads, no purchases, and lessons that stay on the device.
 
 Teacher Approved target ages, once you opt in: the same groups you declared, **6–8** and **9–12**.
 
@@ -81,17 +81,17 @@ In-app controls (select only what the app includes today):
 
 | Control | Answer | Why |
 | --- | --- | --- |
-| Parental controls | No | No parental gate, PIN, or content lock exists. |
+| Parental controls | Yes | “Send feedback” calls `openGrownup` in `index.html`. A grown-up must answer a multiplication question (`newGateProblem`, factors from 7 to 12) before the page outside the app can open. Cancel closes the check and does not open the page. |
 | Age assurance | No | The app never asks age. The “ages 5–8” lines are labels, not a check. |
 
 Capabilities:
 
 | Capability | Answer | Why |
 | --- | --- | --- |
-| Unrestricted web access | No | There is no browser and no web view of arbitrary sites. One home-page button opens a single Google Form. That is a link-out, which Kids Category still forbids without a parental gate, but it is not unrestricted web access. |
+| Unrestricted web access | No | There is no browser and no web view of arbitrary sites. The only outside address is one Google Form, and only after the grown-up check. |
 | User-generated content | No | Nothing a learner types is shown to other learners. |
 | Social media | No | No feed, likes, or shares. |
-| Messaging and chat | No | No person-to-person messages. “Ask the tutor” is a form that posts to Anthropic. It is not chat with another user. Treat it as a privacy blocker (guideline 5.1.4, “ability to chat”), not as this descriptor. |
+| Messaging and chat | No | Learners cannot message each other or type a message that the app sends to anyone. |
 | Shared location | No | No location API in the course pages. |
 | Advertising | No | Nothing is promoted for pay. Module 46 teaches what advertising is. That lesson is not an ad. |
 
@@ -122,9 +122,9 @@ Answer in Play Console’s content-rating questionnaire ([about content ratings]
 | Shares the device’s physical location | No |
 | Digital purchases | No |
 | Unrestricted internet (a browser or open web view) | No |
-| Shares information the user typed with a third party | **Yes, in this code.** The tutor and the Module 1 written answer are posted to `api.anthropic.com`. After those calls are removed, answer **No**. |
+| Shares information the user typed with a third party | **No.** Lessons do not upload what a learner types. The feedback form is a Google page, and FinLit does not send its answers. It opens only after the grown-up check. |
 
-If you submit while the answer is Yes, expect a warning descriptor and a Families rejection. The rating you want after the calls are removed is the lowest band (ESRB Everyone, PEGI 3, or the equivalent IARC 3+ result). The questionnaire, not this file, computes the pictogram.
+The expected pictogram is the lowest band (ESRB Everyone, PEGI 3, or the equivalent IARC 3+ result). The questionnaire, not this file, computes it.
 
 ## Privacy and support URLs
 
@@ -139,7 +139,6 @@ Apple also requires a support URL that lets people contact you (guideline 1.5). 
 
 ## What not to claim
 
-- Do not say the tutor works. The request has no API key (`sendTutor` in each module file).
-- Do not say “no data leaves the device” until the Anthropic calls, the Google Fonts import, and the feedback link are gone. The privacy page tells the truth about today’s code.
-- Do not say the course is offline-only while those requests remain.
+- You can say FinLit does not collect personal information, and that lesson progress stays on the device. That matches `localStorage` in `finlit-core.js` and `index.html`.
+- You can say the only outside page is a Google Form that a grown-up chooses to open. Do not say FinLit receives those answers.
 - Do not mention prices, rankings, or “#1”.

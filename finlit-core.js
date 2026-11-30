@@ -65,9 +65,14 @@
     document.head.appendChild(css);
   }
 
+  /* sw.js is generated into the installed app (www/). The website does not
+     ship that file, so registering it here would 404 on every page. */
   if("serviceWorker" in navigator){
     window.addEventListener("load", function(){
-      navigator.serviceWorker.register("sw.js").catch(function(){});
+      var native = false;
+      try { native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+      catch(e){ native = false; }
+      if(native) navigator.serviceWorker.register("sw.js").catch(function(){});
     });
   }
 

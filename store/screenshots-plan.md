@@ -1,6 +1,6 @@
 # Screenshot and graphic plan
 
-Capture these after the store build exists (the Capacitor shell on the other branch). Use the real app UI. Do not paste the tutor chat into a store image: that screen posts a child’s words to Anthropic, and it should not be a selling point.
+Capture these from the iOS and Android projects in this repo. Use the real app UI.
 
 Apple’s spec page and Play’s asset page disagree with older blog posts. The sizes below are the ones those two pages asked for when this plan was written. If App Store Connect shows an empty required slot, fill the slot the console marks required.
 
@@ -14,8 +14,8 @@ Take the same six scenes on every device. Portrait. The course column is about 5
 
 | # | Screen | Where | Why it is in the set |
 | --- | --- | --- | --- |
-| 1 | Home | `index.html` after a little progress | Island banner, XP, the module list. Crop or scroll so the “Send feedback” button is **not** in the shot. That button leaves the app. |
-| 2 | Starting point | Home, “Where should we start?” | Shows a grown-up choosing a start. If the “ages 13+” label is still on screen, retake this after that label changes. A Kids listing that stops at age 11 should not show “13+”. |
+| 1 | Home | `index.html` after a little progress | Island banner, XP, the module list. The starting points on screen are ages 5–8, 8–10, and 10–12. |
+| 2 | Starting point | Home, “Where should we start?” | Shows a grown-up choosing a start. |
 | 3 | Module home | `module-1-what-is-money.html` | Three lessons plus the mastery check, locked in order. |
 | 4 | A lesson | Module 1, the island story, before a quiz | Shows Kai, short text, and a large Next button. |
 | 5 | Practice | Module 1, Market Day, or Module 3, coins | Shows that lessons are activities, not only paragraphs. |
@@ -53,7 +53,7 @@ App icon (not a screenshot): **1024 × 1024 PNG, no transparency, no rounded cor
 
 | Asset | Spec | How many | Capture |
 | --- | --- | --- | --- |
-| Phone screenshots | Each side 320–3840 px. Long side at most 2.3× the short side. Use **9:16**. Practical file: **1080 × 1920** | 2–8. Upload **at least 4** at 1080 px or wider so the listing can qualify for Play’s large screenshot placements (those want at least four shots, minimum 1080 × 1920 portrait) | Phone emulator, portrait, the six scenes. Drop scene 2 if the “13+” label is still visible |
+| Phone screenshots | Each side 320–3840 px. Long side at most 2.3× the short side. Use **9:16**. Practical file: **1080 × 1920** | 2–8. Upload **at least 4** at 1080 px or wider so the listing can qualify for Play’s large screenshot placements (those want at least four shots, minimum 1080 × 1920 portrait) | Phone emulator, portrait, the six scenes |
 | 7-inch tablet | Minimum side **1080**, maximum **7680**. 9:16 portrait, so at least **1080 × 1920** | Play asks for at least **4** when you add tablet shots. Add them if the app can be installed on tablets, which a normal Android target does | 7-inch tablet emulator, same scenes, same centered column |
 | 10-inch tablet | Same pixel rules as 7-inch | At least **4** | 10-inch tablet emulator. A 1200 × 1920 or 1600 × 2560 portrait shot is inside the limits if the aspect is 9:16. **1080 × 1920** is the safe file if you reuse the phone shots only when the tablet UI is actually identical. Prefer a real tablet capture so the margins match the device |
 | Feature graphic | **1024 × 500**, JPEG or 24-bit PNG, no alpha | 1 | Island banner art, Kai, lagoon and night colors. Keep the title and Kai out of the far left and right edges; Play crops those. No store badges, no “best”, no price |
@@ -69,7 +69,7 @@ Alt text: Play asks for alt text on graphics, about 140 characters, without star
 
 ## Clean status bar
 
-Hide the demo banner and any “early access” feedback row if it would appear in the crop. The feedback control is a policy problem as well as an ugly screenshot (`FEEDBACK_URL` in `index.html`).
+The “Send feedback” button can sit in a home screenshot. Do not show the Google Form itself. If you include the grown-up check, show the multiplication question, not a filled-in answer that looks like a child’s schoolwork.
 
 Notification shade empty. No personal names in the status bar. No debug overlays.
 
