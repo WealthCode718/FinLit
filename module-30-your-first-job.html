@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinLit — Your First Job — Module 30</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+  @import url('fonts/fraunces.css');
   :root{
     --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
     --sand:#f3ead8; --sand-deep:#e5d7bc; --shell:#c96f4a; --shell-soft:#f4e0d6;
@@ -218,7 +218,7 @@
   <div class="word-card" id="wordCard"></div>
 </div>
 
-<script src="finlit-core.js?v=20261008"></script>
+<script src="finlit-core.js?v=20261130"></script>
 <script>
 const MODULE_N = 30;
 /* =====================================================================
@@ -588,8 +588,10 @@ function finishMastery(pass){
       '<h1 class="display" style="color:#fff">Module '+CFG.n+' complete</h1>'+
       '<p style="color:#cfe0ee">Quiz: '+mastery.score+'/5 ✓'+(CFG.badge||'')+'</p></div>'+
       '<div class="card">'+CFG.passStory+'</div>'+
-      (CFG.nextFile?'<button style="margin-bottom:10px" onclick="window.location.href=\''+CFG.nextFile+'\'">Continue to Module '+(CFG.n+1)+'</button>':'')+
-      '<button class="btn-ghost" style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🗺️ Back to all modules</button>'+
+      (CFG.nextFile
+        ? '<button style="margin-bottom:10px" onclick="window.location.href=\''+CFG.nextFile+'\'">Continue to Module '+(CFG.n+1)+'</button>'+
+          '<button class="btn-ghost" style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🗺️ Back to all modules</button>'
+        : '<button style="margin-bottom:10px" onclick="window.location.href=\'index.html\'">🏝️ Back to your journey</button>')+
       '<button class="btn-ghost" onclick="goHome()">Stay in Module '+CFG.n+'</button>');
     S.done[3]=true; saveState();
   } else {

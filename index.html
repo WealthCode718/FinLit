@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinLit — Your Financial Journey</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+  @import url('fonts/fraunces.css');
   :root{
     --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
     --sand:#f3ead8; --sand-deep:#e5d7bc; --shell:#c96f4a; --shell-soft:#f4e0d6;
@@ -106,7 +106,7 @@
     background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:12px 16px; margin-bottom:10px; font-size:14px; color:var(--ink-soft)}
   .feedback-bar strong{color:var(--ink)}
   .feedback-bar a{background:var(--shell); color:#fff; text-decoration:none; font-weight:700; border-radius:999px; padding:10px 16px; min-height:44px; display:inline-flex; align-items:center; white-space:nowrap}
-  /* coming soon banner */
+  /* end-of-course note — all 52 modules are in the list above */
   .coming{
     background:var(--sand); border-radius:var(--radius); padding:16px 18px;
     text-align:center; margin-top:8px; color:var(--ink-soft); font-size:14px;
@@ -161,7 +161,7 @@
   <main id="main"></main>
 </div>
 
-<script src="finlit-core.js?v=20261008"></script>
+<script src="finlit-core.js?v=20261130"></script>
 <script>
 /* =====================================================================
    MODULE REGISTRY — add new modules here as they're built
@@ -717,7 +717,7 @@ const VOCAB = {
   }
 };
 
-const JOURNEY_MODULES = FL.PLANNED_TOTAL; // full planned course; progress counts built modules only
+const JOURNEY_MODULES = FL.PLANNED_TOTAL; // the shipped course: 52 modules, all of them in MODULES
 
 
 /* =====================================================================
@@ -745,9 +745,10 @@ function setText(id, text){
 }
 /* =====================================================================
    LOAD PROGRESS FROM ALL MODULE STATES
-   Reads modN-state (window.storage, then localStorage). Older saves that
-   used mastered/passed still count. XP is a running total inside each
-   module, so the hub shows the highest value.
+   Reads modN-state (window.storage, then localStorage) for modules 1–52.
+   A module is mastered when masteryPassed is set, when an older save used
+   mastered/passed, or when its mastery lesson is marked done. Finishing
+   one module unlocks the next. Damaged saves are skipped, not crashed on.
 ===================================================================== */
 /* progress loading lives in finlit-core.js (FL.courseProgress) */
 
@@ -776,11 +777,10 @@ async function render(){
   }
 
   setText("xpBadge", totalXP + " XP");
-  // Progress is measured against the modules that exist; the rest of the roadmap is shown separately.
-  const available = MODULES.length, planned = Math.max(0, JOURNEY_MODULES - available);
-  setText("progText", totalMastered + " of " + available + " modules" + (planned ? " · " + planned + " more planned" : ""));
+  const courseTotal = JOURNEY_MODULES;
+  setText("progText", totalMastered + " of " + courseTotal + " modules");
   const progFill = document.getElementById("progFill");
-  if(progFill) progFill.style.width = (available ? totalMastered / available * 100 : 0).toFixed(1) + "%";
+  if(progFill) progFill.style.width = (courseTotal ? totalMastered / courseTotal * 100 : 0).toFixed(1) + "%";
 
   const blocks = {};
   MODULES.forEach(mod=>{
@@ -829,7 +829,7 @@ async function render(){
       const prev = progress[mod.id - 1];
       const prevMastered = mod.id === 1 || !!(prev && prev.mastered);
       const skipped = mod.id < startAt && !mastered;
-      const locked = !!(mod.comingSoon || (mod.id > 1 && mod.id > startAt && !mastered && !prevMastered && !started));
+      const locked = mod.id > 1 && mod.id > startAt && !mastered && !prevMastered && !started;
       const isActive = !mastered && !locked && !(skipped && !started);
       const statusIcon = mastered ? "✅ Done" : locked ? "🔒 Locked" : started ? "▶ Continue" : skipped ? "Open" : "▶ Start";
       const cardClass = mastered ? "done" : locked ? "locked" : isActive ? "active" : "";
@@ -850,7 +850,7 @@ async function render(){
       }
       inner += '</div><div class="mod-status '+cardClass+'">'+statusIcon+'</div></div>';
 
-      if(locked || mod.comingSoon){
+      if(locked){
         html += '<div class="mod-card locked" aria-disabled="true">'+inner+'</div>';
         return;
       }
@@ -858,10 +858,7 @@ async function render(){
     });
   });
 
-  // Coming soon teaser
-  html += (MODULES.length >= JOURNEY_MODULES)
-    ? '<div class="coming"><strong>🏝️ That’s the whole island!</strong>All '+MODULES.length+' modules are here. Replay any module, or tap a word above to review it.</div>'
-    : '<div class="coming"><strong>More modules coming soon</strong>Module '+(MODULES.length+1)+' is next. Check back soon!</div>';
+  html += '<div class="coming" id="journeyEnd"><strong>🏝️ That’s the whole island!</strong>All '+courseTotal+' modules are here. Replay any module, or tap a word above to review it.</div>';
 
   mainEl.innerHTML = html;
   mainEl.querySelectorAll(".start-opt").forEach(btn=>{
@@ -870,7 +867,8 @@ async function render(){
       setStart(n); pickingStart = false;
       render().then(()=>{
         const target = document.querySelector('a.mod-card[href="'+(MODULES.find(m=>m.id===n)||MODULES[0]).file+'"]');
-        if(target){ target.scrollIntoView({behavior:"smooth", block:"center"}); target.focus({preventScroll:true}); }
+        const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if(target){ target.scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"center"}); target.focus({preventScroll:true}); }
       });
     });
   });

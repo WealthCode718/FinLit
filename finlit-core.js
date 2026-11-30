@@ -45,21 +45,39 @@
     try{ await window.storage.set(k, v); return; }catch(e){}
     try{ localStorage.setItem(k, v); }catch(e){}
   }
-  function parse(s){ try{ const o = JSON.parse(s); return (o && typeof o === "object" && !Array.isArray(o)) ? o : null; }catch(e){ return null; } }
+  function parse(s){
+    try{
+      const o = (typeof s === "string" || typeof s === "number" || s == null) ? JSON.parse(s) : s;
+      return (o && typeof o === "object" && !Array.isArray(o)) ? o : null;
+    }catch(e){ return null; }
+  }
   const num = (x, d) => (typeof x === "number" && isFinite(x)) ? x : d;
-  const clone = o => JSON.parse(JSON.stringify(o));
+  /* Only real booleans (and the common "true"/1 spellings) count as done.
+     A damaged string like "yes" must not look finished. */
+  const flag = v => v === true || v === 1 || v === "1" || v === "true";
+  function doneList(s){
+    const d = (s && Array.isArray(s.done)) ? s.done : [];
+    return [0,1,2,3].map(i => flag(d[i]));
+  }
+  function masteredOf(s, done){
+    if(!s) return false;
+    return flag(s.masteryPassed) || flag(s.mastered) || flag(s.passed) || !!(done && done[3]);
+  }
+  const clone = o => { try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return {}; } };
 
   /* ---------- one-time legacy XP, computed before any module migrates ---------- */
   async function legacyXP(){
-    const v = await get(LEGACY_KEY);
-    if(v !== null && v !== undefined && v !== "") return Math.max(0, num(+v, 0));
-    let max = 0;
-    for(let i = 1; i <= PLANNED_TOTAL; i++){
-      const s = parse(await get(stateKey(i)));
-      if(s && !(s.v >= 2)) max = Math.max(max, num(s.xp, 0));
-    }
-    await set(LEGACY_KEY, String(max));
-    return max;
+    try{
+      const v = await get(LEGACY_KEY);
+      if(v !== null && v !== undefined && v !== "") return Math.max(0, num(+v, 0));
+      let max = 0;
+      for(let i = 1; i <= PLANNED_TOTAL; i++){
+        const s = parse(await get(stateKey(i)));
+        if(s && !(s.v >= 2)) max = Math.max(max, num(s.xp, 0));
+      }
+      await set(LEGACY_KEY, String(max));
+      return max;
+    }catch(e){ return 0; }
   }
 
   /* ---------- clean up any saved state, old or damaged ---------- */
@@ -71,13 +89,14 @@
       S.awards = {}; S.resume = null; S.starts = {};
       S.v = 2;
     }
-    const d = Array.isArray(S.done) ? S.done : [];
-    S.done = [0,1,2,3].map(i => !!d[i]);
-    S.legacyDone = (Array.isArray(S.legacyDone) ? S.legacyDone : []).map(Boolean);
+    S.done = doneList(S);
+    S.legacyDone = (Array.isArray(S.legacyDone) ? S.legacyDone : []).map(flag);
+    /* Older saves used mastered/passed instead of masteryPassed. Finishing
+       the mastery lesson (done[3]) is the same flag the module writes on a pass. */
+    S.masteryPassed = masteredOf(S, S.done);
     S.shelf = (Array.isArray(S.shelf) ? S.shelf : []).filter(w => typeof w === "string");
     S.firstTry = (S.firstTry && typeof S.firstTry === "object") ? S.firstTry : {};
-    S.masteryPassed = !!S.masteryPassed;
-    const aw = (S.awards && typeof S.awards === "object") ? S.awards : {};
+    const aw = (S.awards && typeof S.awards === "object" && !Array.isArray(S.awards)) ? S.awards : {};
     S.awards = {}; for(const k in aw) S.awards[k] = Math.max(0, num(aw[k], 0));
     S.xp = Object.values(S.awards).reduce((a, b) => a + b, 0);
     S.lesson = Math.min(3, Math.max(0, Math.floor(num(S.lesson, 0))));
@@ -99,16 +118,20 @@
     async load(n, defaults){
       moduleN = n;
       const legacy = await legacyXP();
-      const S = normalize(defaults, parse(await get(stateKey(n))));
+      let S;
+      try{ S = normalize(defaults && typeof defaults === "object" ? defaults : {}, parse(await get(stateKey(n)))); }
+      catch(e){ S = normalize({}, null); }
       let sum = legacy;
       for(let i = 1; i <= PLANNED_TOTAL; i++){
         if(i === n) continue;
-        const s = parse(await get(stateKey(i)));
-        if(s && s.v >= 2 && s.awards && typeof s.awards === "object")
-          sum += Object.values(s.awards).reduce((a, b) => a + Math.max(0, num(b, 0)), 0);
+        try{
+          const s = parse(await get(stateKey(i)));
+          if(s && s.v >= 2 && s.awards && typeof s.awards === "object" && !Array.isArray(s.awards))
+            sum += Object.values(s.awards).reduce((a, b) => a + Math.max(0, num(b, 0)), 0);
+        }catch(e){}
       }
       others = sum;
-      await set(stateKey(n), JSON.stringify(S));
+      try{ await set(stateKey(n), JSON.stringify(S)); }catch(e){}
       return S;
     },
 
@@ -132,18 +155,25 @@
     async courseProgress(modules){
       const legacy = await legacyXP();
       let total = legacy; const out = {};
-      for(const m of modules){
-        const s = parse(await get(m.stateKey));
-        if(!s) continue;
-        const own = (s.v >= 2 && s.awards && typeof s.awards === "object")
-          ? Object.values(s.awards).reduce((a, b) => a + Math.max(0, num(b, 0)), 0) : 0;
-        total += own;
-        const d = Array.isArray(s.done) ? s.done : [];
-        out[m.id] = { xp: own, mastered: !!s.masteryPassed, lessonsDown: d.filter(Boolean).length,
-                      shelf: (Array.isArray(s.shelf) ? s.shelf : []).filter(w => typeof w === "string"),
-                      started: d.some(Boolean) || !!s.resume || num(s.step, 0) > 0 };
+      const list = Array.isArray(modules) ? modules : [];
+      for(const m of list){
+        /* One damaged save must not blank the rest of the journey. */
+        try{
+          if(!m || m.id == null) continue;
+          const s = parse(await get(m.stateKey || stateKey(m.id)));
+          if(!s) continue;
+          let own = 0;
+          if(s.v >= 2 && s.awards && typeof s.awards === "object" && !Array.isArray(s.awards))
+            own = Object.values(s.awards).reduce((a, b) => a + Math.max(0, num(b, 0)), 0);
+          total += own;
+          const done = doneList(s);
+          const mastered = masteredOf(s, done);
+          out[m.id] = { xp: own, mastered, lessonsDown: done.filter(Boolean).length, done,
+                        shelf: (Array.isArray(s.shelf) ? s.shelf : []).filter(w => typeof w === "string"),
+                        started: done.some(Boolean) || !!s.resume || num(s.step, 0) > 0 };
+        }catch(e){}
       }
-      return { totalXP: total, progress: out };
+      return { totalXP: Math.max(0, num(total, 0)), progress: out };
     },
 
     /* ---------- resume ---------- */
@@ -328,10 +358,10 @@
   else xpBox.parentNode.insertBefore(wrap, xpBox);
   const btn = wrap.querySelector(".read-btn"), again = wrap.querySelector(".read-again");
   const css = document.createElement("style");
-  css.textContent = ".read-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px}"+
+  css.textContent = ".read-row{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; flex-wrap:wrap}"+
     ".read-row .dots{margin:0}"+
     ".read-wrap{display:flex; gap:6px; margin-left:auto; align-items:center}"+
-    ".read-wrap button{width:auto; min-height:36px; min-width:44px; padding:4px 10px; border-radius:999px; font-size:14px; font-weight:700;"+
+    ".read-wrap button{width:auto; min-height:44px; min-width:44px; padding:8px 12px; border-radius:999px; font-size:14px; font-weight:700;"+
     " background:var(--card,#fff); color:var(--ink,#123a3f); border:2px solid #cfdcd8; white-space:nowrap}"+
     ".read-wrap .read-btn[aria-pressed='true']{background:var(--shell,#c96f4a); border-color:var(--shell,#c96f4a); color:#fff}"+
     ".read-wrap .read-again[hidden]{display:none}";

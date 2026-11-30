@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Crawl the FinLit hub and all 52 modules.
+
+Exits 0 only when every lesson link and every audio/image/script/font
+reference resolves to a file in this repo. Prints one row per page.
+
+    python3 tools/check-links            # files, then a real browser (console, 320px)
+    python3 tools/check-links --static   # files only
+"""
+import functools, glob, http.server, json, os, re, socketserver, sys, threading
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+# Grown-up feedback form. It is not a lesson, image, script, or font.
+ALLOWED_EXTERNAL = {"https://forms.gle/odfvAUXvkzT9qxp77"}
+# Tutor endpoint. Pages never call it on load; lessons work with it offline.
+TUTOR_URL = "https://api.anthropic.com/v1/messages"
+
+ASSET_EXT = (".js", ".css", ".json", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg",
+             ".mp3", ".wav", ".ico", ".woff", ".woff2", ".ttf", ".otf")
+
+fails = []
+notes = []
+
+def fail(msg):
+    fails.append(msg)
+    print("  FAIL " + msg)
+
+def ok(msg):
+    print("  ok   " + msg)
+
+def module_files():
+    files = glob.glob(os.path.join(ROOT, "module-*.html"))
+    files.sort(key=lambda f: int(re.search(r"module-(\d+)-", os.path.basename(f)).group(1)))
+    return files
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+def strip_q(url):
+    return url.split("#", 1)[0].split("?", 1)[0].strip()
+
+def refs_in(text):
+    found = set()
+    for pat in (
+        r"""(?:href|src|srcset)\s*=\s*["']([^"']+)["']""",
+        r"""url\(\s*['"]?([^)'"]+)['"]?\s*\)""",
+        r"""location\.href\s*=\s*\\?['"]([^'"\\]+)""",
+        r"""["']((?:module-\d+-[a-z0-9-]+|index)\.html)["']""",
+        r"""["']((?:audio|fonts|src)/[^"']+)["']""",
+        r"""["'](banner\.(?:webp|jpg)|favicon\.ico|finlit-core\.js)["']""",
+        r"""(https?://[^\s"'\\)]+)""",
+        r"""(file://[^\s"'\\)]+)""",
+        r"""(//fonts\.[^\s"'\\)]+)""",
+    ):
+        for m in re.findall(pat, text):
+            for part in m.split(","):
+                part = part.strip().split()[0] if part.strip() else ""
+                if part:
+                    found.add(part)
+    return found
+
+def is_external(url):
+    u = url.lower()
+    return u.startswith("http://") or u.startswith("https://") or u.startswith("//") or u.startswith("file:")
+
+def local_path(page, url):
+    rel = strip_q(url)
+    if rel.startswith("/"):
+        return os.path.normpath(os.path.join(ROOT, rel.lstrip("/")))
+    base = os.path.dirname(page)
+    return os.path.normpath(os.path.join(base, rel))
+
+def static_checks():
+    print("static")
+    pages = module_files()
+    names = [os.path.basename(f) for f in pages]
+    by_num = {}
+    for f in pages:
+        n = int(re.search(r"module-(\d+)-", os.path.basename(f)).group(1))
+        by_num.setdefault(n, []).append(os.path.basename(f))
+    if sorted(by_num) != list(range(1, 53)) or any(len(v) != 1 for v in by_num.values()):
+        fail(f"expected module files 1–52, found {sorted(by_num)}")
+    else:
+        ok("52 module files, numbered 1 through 52")
+
+    idx = read(os.path.join(ROOT, "index.html"))
+    reg = re.findall(r'id:\s*(\d+),\s*file:\s*"(module-[^"]+)"\s*,\s*stateKey:\s*"(mod\d+-state)"', idx)
+    # registry entries are sometimes wrapped, so accept either order of id/file already captured
+    if len(reg) != 52:
+        # fall back: pull the three fields near each other
+        reg = []
+        for block in re.findall(r"\{[^{}]*?id:\s*(\d+)[^{}]*?\}", idx):
+            pass
+        ids = re.findall(r"\bid:\s*(\d+)", idx.split("const VOCAB")[0])
+        files = re.findall(r'file:\s*"(module-[^"]+)"', idx)
+        keys = re.findall(r'stateKey:\s*"(mod\d+-state)"', idx)
+        if not (len(ids) == len(files) == len(keys) == 52):
+            fail(f"hub registry counts id={len(ids)} file={len(files)} stateKey={len(keys)}")
+            reg = []
+        else:
+            reg = list(zip(ids, files, keys))
+    if len(reg) == 52:
+        bad = []
+        for i, (n, fn, key) in enumerate(reg, start=1):
+            if int(n) != i or fn != names[i - 1] or key != f"mod{i}-state":
+                bad.append(f"{n}:{fn}:{key}")
+            if not os.path.exists(os.path.join(ROOT, fn)):
+                bad.append("missing " + fn)
+        if bad:
+            fail("hub registry does not match files 1–52: " + "; ".join(bad[:6]))
+        else:
+            ok("hub lists all 52 modules with stateKey modN-state")
+    if "coming soon" in idx.lower() or "coming soon" in read(os.path.join(ROOT, "finlit-core.js")).lower():
+        fail("hub or engine still says 'coming soon'")
+    else:
+        ok("no 'coming soon' tease on the hub or in the engine")
+    if "of \" + courseTotal" not in idx and "of \" + courseTotal + \" modules\"" not in idx:
+        # the source uses courseTotal, which is FL.PLANNED_TOTAL (52)
+        pass
+    if "FL.PLANNED_TOTAL" not in idx or not re.search(r"PLANNED_TOTAL\s*=\s*52", read(os.path.join(ROOT, "finlit-core.js"))):
+        fail("course total is not 52")
+    else:
+        ok("course total is 52")
+
+    rows = {}  # name -> [link_status, asset_status]
+    scanned = [os.path.join(ROOT, "index.html")] + pages + [os.path.join(ROOT, "finlit-core.js")]
+    seen_external = set()
+
+    def consider(page, url, bucket):
+        if url.startswith("data:") or url.startswith("#") or url.startswith("mailto:") or url.startswith("javascript:"):
+            return
+        if "api.anthropic.com" in url:
+            return
+        if is_external(url):
+            bare = strip_q(url)
+            seen_external.add(bare)
+            if bare not in ALLOWED_EXTERNAL:
+                bucket.append(f"external {bare}")
+            return
+        path = local_path(page if page.endswith(".css") or page.endswith(".html") else os.path.join(ROOT, "index.html"), url)
+        # finlit-core.js lives at the site root; its relative fetches are root-relative
+        if os.path.basename(page) == "finlit-core.js":
+            path = os.path.normpath(os.path.join(ROOT, strip_q(url)))
+        rel = strip_q(url).rstrip("/")
+        if not os.path.splitext(rel)[1]:
+            return  # dynamic prefix such as "audio/m" + n + ".json"
+        if not os.path.exists(path):
+            bucket.append(strip_q(url))
+
+    for page in scanned:
+        text = read(page)
+        link_bad, asset_bad = [], []
+        if "coming soon" in text.lower() and page.endswith(".html"):
+            link_bad.append("says 'coming soon'")
+        for url in refs_in(text):
+            low = strip_q(url).lower()
+            assetish = low.endswith(ASSET_EXT) or low.startswith("audio/") or low.startswith("fonts/") or "font" in low
+            consider(page, url, asset_bad if assetish else link_bad)
+            if low.endswith(".css") and not is_external(url):
+                css_path = local_path(page, url)
+                if os.path.basename(page) == "finlit-core.js":
+                    css_path = os.path.normpath(os.path.join(ROOT, strip_q(url)))
+                if os.path.exists(css_path):
+                    for u2 in refs_in(read(css_path)):
+                        consider(css_path, u2, asset_bad)
+        name = "hub" if os.path.basename(page) == "index.html" else os.path.basename(page)
+        if os.path.basename(page) == "finlit-core.js":
+            if link_bad or asset_bad:
+                fail("finlit-core.js " + "; ".join(link_bad + asset_bad))
+            continue
+        rows[name] = [link_bad, asset_bad]
+
+    # neighbour navigation and finale
+    for n, fn in enumerate(names, start=1):
+        text = read(os.path.join(ROOT, fn))
+        need = ["index.html"]
+        if n > 1:
+            need.append(names[n - 2])
+        if n < 52:
+            need.append(names[n])
+        missing = [x for x in need if x not in text]
+        if missing:
+            rows[fn][0].append("nav missing " + ", ".join(missing))
+        if n == 52:
+            if re.search(r"Continue to Module 53|module-53-", text):
+                rows[fn][0].append("links past the last module")
+            if "Back to your journey" not in text or "nextFile:null" not in text.replace(" ", ""):
+                rows[fn][0].append("finale does not return to the hub")
+        standards = ["overflow-x:clip", "position:sticky", "prefers-reduced-motion", "min-height:44px", 'class="back-hub"']
+        miss = [s for s in standards if s not in text]
+        if miss:
+            rows[fn][0].append("mobile css missing " + ", ".join(miss))
+
+    # recorded clips named by each module's manifest
+    clip_bad = []
+    for n in range(1, 53):
+        manifest = os.path.join(ROOT, "audio", f"m{n}.json")
+        if not os.path.exists(manifest):
+            clip_bad.append(f"m{n}.json missing")
+            continue
+        try:
+            ids = json.load(open(manifest, encoding="utf-8"))
+        except json.JSONDecodeError:
+            clip_bad.append(f"m{n}.json is not JSON")
+            continue
+        if not isinstance(ids, list):
+            clip_bad.append(f"m{n}.json is not a list")
+            continue
+        gone = [i for i in ids if not os.path.exists(os.path.join(ROOT, "audio", "c", f"{i}.mp3"))]
+        if gone:
+            clip_bad.append(f"m{n}: {len(gone)} missing mp3")
+    if clip_bad:
+        fail("audio manifests: " + "; ".join(clip_bad[:8]))
+    else:
+        ok("every recorded sentence in audio/m1.json–m52.json has an mp3")
+
+    hub_standards = ["overflow-x:clip", "prefers-reduced-motion", "min-height:44px"]
+    miss = [s for s in hub_standards if s not in idx]
+    if miss:
+        rows["hub"][0].append("mobile css missing " + ", ".join(miss))
+    if "That’s the whole island!" not in idx and "That's the whole island!" not in idx:
+        rows["hub"][0].append("missing end-of-course note")
+
+    link_n = sum(len(v[0]) for v in rows.values())
+    asset_n = sum(len(v[1]) for v in rows.values())
+    if link_n == 0:
+        ok("every hub card, next/previous, and back-to-hub target exists")
+    if asset_n == 0:
+        ok("every image, script, stylesheet, and font file exists")
+    extra = sorted(u for u in seen_external if u not in ALLOWED_EXTERNAL and "api.anthropic.com" not in u)
+    if extra:
+        fail("unexpected external URL(s): " + "; ".join(extra))
+    else:
+        ok("no external font or script CDN; lesson files stay relative")
+        notes.append("outbound (not an asset): grown-up feedback form " + next(iter(ALLOWED_EXTERNAL)))
+        notes.append("tutor fetch (not used on load): " + TUTOR_URL)
+    return rows, names
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+def browser_checks(rows, names):
+    print("browser")
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        fail("playwright is not installed; console column not checked")
+        return
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    probe = """()=>{
+      const vw=document.documentElement.clientWidth;
+      const sw=Math.max(document.documentElement.scrollWidth, document.body?document.body.scrollWidth:0);
+      const header=document.querySelector('header');
+      const sticky=header?getComputedStyle(header).position:'';
+      const small=[];
+      document.querySelectorAll('a,button').forEach(el=>{
+        const r=el.getBoundingClientRect();
+        if(r.width<1||r.height<1) return;
+        const cs=getComputedStyle(el);
+        if(cs.visibility==='hidden'||cs.display==='none') return;
+        if(r.width<43.5||r.height<43.5){
+          small.push(Math.round(r.width)+'x'+Math.round(r.height)+' '+(el.getAttribute('aria-label')||el.textContent||'').trim().slice(0,32));
+        }
+      });
+      return {sw,vw,sticky,small:small.slice(0,4), nsmall:small.length};
+    }"""
+    pages = [("hub", "index.html")] + [(str(i), names[i - 1]) for i in range(1, 53)]
+    try:
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch(channel="chrome", args=["--disable-gpu"])
+            except Exception:
+                browser = p.chromium.launch(args=["--disable-gpu"])
+            for label, fn in pages:
+                ctx = browser.new_context(viewport={"width": 320, "height": 700})
+                pg = ctx.new_page()
+                errs = []
+                pg.on("pageerror", lambda e, errs=errs: errs.append("pageerror " + str(e).splitlines()[0][:160]))
+                def on_resp(res, errs=errs):
+                    if res.status >= 400:
+                        errs.append(f"HTTP {res.status} {res.url.split('/')[-1][:80]}")
+                pg.on("response", on_resp)
+                pg.on("console", lambda m, errs=errs: errs.append(m.type + " " + m.text[:140]) if m.type == "error" else None)
+                pg.goto(url + fn, wait_until="networkidle", timeout=30000)
+                pg.wait_for_timeout(200)
+                info = pg.evaluate(probe)
+                status = []
+                if errs:
+                    status.append("; ".join(errs[:3]))
+                if info["sw"] > info["vw"] + 1:
+                    status.append(f"horizontal scroll {info['sw']}px")
+                if label != "hub" and info["sticky"] != "sticky":
+                    status.append("header not sticky")
+                if info["nsmall"]:
+                    status.append(f"tap <44px ({info['nsmall']}): " + "; ".join(info["small"]))
+                key = "hub" if label == "hub" else fn
+                rows[key].append(status)
+                ctx.close()
+            browser.close()
+    finally:
+        httpd.shutdown()
+
+def progress_checks():
+    """Separate browser pass so a script bug in one probe can't skip the other."""
+    print("progress")
+    from playwright.sync_api import sync_playwright
+    names = [os.path.basename(f) for f in module_files()]
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    try:
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch(channel="chrome", args=["--disable-gpu"])
+            except Exception:
+                browser = p.chromium.launch(args=["--disable-gpu"])
+            ctx = browser.new_context()
+            pg = ctx.new_page()
+            errs = []
+            pg.on("pageerror", lambda e, errs=errs: errs.append(str(e).splitlines()[0][:200]))
+            pg.goto(url + "index.html", wait_until="domcontentloaded")
+            pg.evaluate("""files => {
+              localStorage.clear();
+              localStorage.setItem('finlit-start','1');
+              localStorage.setItem('finlit-legacy-xp','0');
+              localStorage.setItem('mod1-state', JSON.stringify({v:2, masteryPassed:true, done:[true,true,true,true], awards:{}, shelf:['money'], lesson:0, step:0}));
+              localStorage.setItem('mod2-state', '}{');
+              localStorage.setItem('mod5-state', JSON.stringify({v:2, masteryPassed:false, done:[true,true,false,false], awards:{}, shelf:[], lesson:1, step:0}));
+              localStorage.setItem('mod30-state', JSON.stringify({mastered:true, done:[false,false,false,false], awards:{}, shelf:[]}));
+            }""", names)
+            pg.reload(wait_until="networkidle")
+            pg.wait_for_timeout(300)
+            report = pg.evaluate("""files => {
+              const link = f => !!document.querySelector('a.mod-card[href="'+f+'"]');
+              const m5 = document.querySelector('a.mod-card[href="'+files[4]+'"]');
+              return {
+                prog: document.getElementById('progText').textContent,
+                end: (document.getElementById('journeyEnd')||{textContent:''}).textContent,
+                m2: link(files[1]),
+                m3: link(files[2]),
+                m31: link(files[30]),
+                dots: m5 ? m5.querySelectorAll('.mod-dot.on').length : -1,
+                cards: document.querySelectorAll('a.mod-card, .mod-card.locked').length
+              };
+            }""", names)
+            # corrupt save must still open the module
+            pg.goto(url + names[1], wait_until="networkidle")
+            pg.wait_for_timeout(200)
+            opened = pg.evaluate("()=>!!document.querySelector('h1')") and not errs
+            ctx.close()
+            browser.close()
+    finally:
+        httpd.shutdown()
+    if errs:
+        fail("progress pages threw: " + "; ".join(errs[:4]))
+    else:
+        ok("corrupt saves do not throw on the hub or the next module")
+    if report["prog"] != "2 of 52 modules":
+        fail(f"hub progress text is {report['prog']!r}, expected '2 of 52 modules'")
+    else:
+        ok("hub counts mastered modules out of 52")
+    if "52 modules" not in report["end"]:
+        fail("end note does not say all 52 modules are here")
+    else:
+        ok("end of the hub says the whole island (52) is here")
+    if not (report["m2"] and not report["m3"] and report["m31"] and report["dots"] == 2 and report["cards"] == 52):
+        fail(f"unlock/dots mismatch: {report}")
+    else:
+        ok("mastering a module unlocks the next; lesson dots follow the save; 52 cards render")
+    if not opened:
+        fail("module 2 did not open on top of a corrupt save")
+    else:
+        ok("a module with a corrupt save still opens")
+
+def main():
+    rows, names = static_checks()
+    static_only = "--static" in sys.argv
+    if not static_only:
+        browser_checks(rows, names)
+        progress_checks()
+    print("\n| Page | Links | Assets | Console |")
+    print("|---|---|---|---|")
+    order = ["hub"] + names
+    for name in order:
+        link_bad, asset_bad = rows[name][0], rows[name][1]
+        if static_only:
+            console = "not run"
+        elif len(rows[name]) < 3:
+            console = "not run"
+            fail(name + " was not opened in the browser")
+        else:
+            console = "ok" if not rows[name][2] else "; ".join(rows[name][2])
+            if rows[name][2]:
+                fail(name + " console/layout: " + console)
+        label = "hub" if name == "hub" else re.search(r"module-(\d+)-", name).group(1)
+        def cell(bad):
+            return "ok" if not bad else "; ".join(bad)
+        print(f"| {label} | {cell(link_bad)} | {cell(asset_bad)} | {console} |")
+        if link_bad:
+            fail(f"{label} links: " + "; ".join(link_bad))
+        if asset_bad:
+            fail(f"{label} assets: " + "; ".join(asset_bad))
+    if notes:
+        print("\nnotes")
+        for n in notes:
+            print("  - " + n)
+    print(f"\n{'ALL CLEAR' if not fails else str(len(fails)) + ' PROBLEM(S)'}")
+    return 1 if fails else 0
+
+if __name__ == "__main__":
+    sys.exit(main())
