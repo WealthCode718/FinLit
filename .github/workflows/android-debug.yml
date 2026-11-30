@@ -9,6 +9,10 @@ jobs:
   debug-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # GitHub-hosted Ubuntu images already include the Android SDK.
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -23,12 +27,17 @@ jobs:
           java-version: 21
 
       - name: Install Android SDK packages
-        uses: android-actions/setup-android@v3
-
-      - name: Accept SDK licenses and install platform 36
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+          # android-actions/setup-android still asks sdkmanager for the
+          # removed "tools" package, so call the runner's sdkmanager directly.
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SM="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -1)"
+          fi
+          test -n "$SM"
+          yes | "$SM" --licenses >/dev/null || true
+          "$SM" --install "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install npm dependencies
         run: npm ci
