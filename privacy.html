@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy — FinLit</title>
 <style>
+  @import url('fonts/fraunces.css');
   :root{
     --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
     --sand:#f3ead8; --sand-deep:#e5d7bc; --shell:#c96f4a; --shell-soft:#f4e0d6;
@@ -18,7 +19,7 @@
     color:var(--ink); font-size:17px; line-height:1.5;
     -webkit-font-smoothing:antialiased;
   }
-  .display{font-family:Georgia,"Times New Roman",serif; font-weight:700; letter-spacing:-.01em}
+  .display{font-family:"Fraunces",Georgia,serif; font-weight:700; letter-spacing:-.01em}
   #app{max-width:560px; width:100%; margin:0 auto; min-height:100dvh}
   .hero{background:linear-gradient(160deg,#0e1b2c 0%,#1b3a47 100%); padding:28px 20px 22px; color:#fff}
   .logo{font-size:13px; letter-spacing:.18em; text-transform:uppercase; opacity:.7; margin-bottom:6px}
@@ -30,7 +31,6 @@
     padding:16px 16px 14px; margin-bottom:12px;
   }
   h2{font-size:20px; line-height:1.25; margin-bottom:8px}
-  h3{font-size:16px; margin:12px 0 4px}
   p,li{font-size:16px}
   p+p,ul{margin-top:8px}
   ul{padding-left:1.15em}
@@ -57,14 +57,14 @@
   <header class="hero">
     <div class="logo">FinLit</div>
     <h1 class="display">Privacy</h1>
-    <p>What stays on this device, and what can leave it. Last updated November 30, 2026.</p>
+    <p>No personal data is collected. Progress stays on this device. Last updated November 30, 2026.</p>
   </header>
   <main>
     <section class="card">
       <h2 class="display">The short version</h2>
       <p>FinLit is a story course about money. It does not ask for a name, an email, or an account. It does not show ads, and it does not use an analytics tracker.</p>
-      <p>Lesson progress is saved on this device only. We do not have a FinLit server that receives it.</p>
-      <p>Some features in the current pages can still reach another company. They are listed below. A children’s store build should not ship the tutor request or the feedback link the way they work today.</p>
+      <p>FinLit does not collect personal information. Lesson progress is saved in <code>localStorage</code> on this device only. We do not have a server that receives it, and the lessons do not send it anywhere.</p>
+      <p>The one exception is a feedback page for grown-ups. It is run by Google Forms, and it opens only if a grown-up chooses it and passes the check on the home page. FinLit does not receive what is typed there.</p>
     </section>
 
     <section class="card">
@@ -80,7 +80,7 @@
 
     <section class="card">
       <h2 class="display">What stays on the device</h2>
-      <p>The course saves progress in the browser’s <code>localStorage</code> on this device. If a host page provides <code>window.storage</code>, the same keys are saved there first. A normal browser, and a store app that does not inject that host storage, uses <code>localStorage</code>. Nothing in <code>finlit-core.js</code> sends those keys to a server.</p>
+      <p>The course saves progress in <code>localStorage</code> on this device. Those keys are not uploaded.</p>
       <ul>
         <li><code>mod1-state</code> through <code>mod52-state</code> — for each module: points earned, which awards were already paid, words on the shelf, lesson and screen, which lessons are done, whether the mastery check passed, a resume point, and the pretend numbers a lesson is using (for example a practice bank balance).</li>
         <li><code>finlit-legacy-xp</code> — a one-time starting point carried over from an older save on this device.</li>
@@ -91,39 +91,34 @@
     </section>
 
     <section class="card">
-      <h2 class="display">What can leave the device</h2>
-      <h3>1. Ask the tutor</h3>
-      <p>Every module has an “Ask the tutor” button. When someone taps Send, or taps a shortcut such as “Explain it differently,” the page sends a request to <code>api.anthropic.com</code> (<code>POST /v1/messages</code>). The request body includes the words just typed and up to the last 10 turns of that chat, plus a lesson prompt. The chat is not saved in <code>localStorage</code>. The pages do not include an API key, so the tutor cannot answer, but the typed words still leave the device in that request.</p>
-      <p>A child can type anything in that box, including a name. That text would be received by Anthropic.</p>
-      <h3>2. Module 1 written answer</h3>
-      <p>Module 1 can send a learner’s own written explanation to the same Anthropic address, to score the mastery check. If the request fails, the page scores a fixed question on the device instead. The written answer is not given its own saved key.</p>
-      <h3>3. The display font</h3>
-      <p>The home page and every module load the Fraunces typeface from Google Fonts (<code>fonts.googleapis.com</code>, then font files from <code>fonts.gstatic.com</code>). That request includes the device’s IP address, which Google receives. These privacy and support pages do not load that font.</p>
-      <h3>4. The feedback link</h3>
-      <p>The home page has a “Send feedback” button that opens a Google Form (<code>forms.gle</code>) in a new tab. The button is labeled for grown-ups. There is no parental gate. FinLit’s code does not send the form answers. Whatever a person types on that form is collected by Google Forms for the form’s owner, under Google’s rules, not by a FinLit server.</p>
-      <h3>5. Read aloud</h3>
-      <p>Lessons can be read with audio files that ship with the course (<code>audio/</code> on this site or in the app). Those files are loaded from the same origin. They are not a recording of the child. The page does not use the microphone.</p>
-      <p>If a sentence has no recording, the page uses the device’s built-in voice (<code>speechSynthesis</code>). The app does not upload audio. The voice list prefers some voices by name, including “Google US English,” before it requires an on-device voice. On some phones that named voice sends the sentence text to the speech provider. The recorded clips avoid that for the sentences they cover.</p>
+      <h2 class="display">Feedback for grown-ups</h2>
+      <p>The home page has a “Send feedback” button. Tapping it asks a grown-up to answer a multiplication question. The outside page opens only if that answer is right. The page is a Google Form. FinLit’s code does not send the form answers. Whatever a grown-up types there is collected by Google Forms, under Google’s rules, and only because a grown-up chose to open it.</p>
+      <p>Privacy and Support in the footer stay inside FinLit. They do not open another site.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="display">Read aloud</h2>
+      <p>Lessons can be read with audio files that ship with the course (<code>audio/</code>). Those files stay in the app. They are not a recording of the child. The course does not use the microphone.</p>
+      <p>If a sentence has no recording, the page uses a voice that is already on the device. It does not choose a voice that would send the sentence to another company. If the device has no on-device voice, that line is skipped.</p>
     </section>
 
     <section class="card">
       <h2 class="display">What we do not do</h2>
       <ul>
         <li>No account, login, or password.</li>
-        <li>No advertising, and no advertising identifier collected by FinLit’s own scripts.</li>
-        <li>No analytics product (no page-view tracker, no crash reporter, no advertising measurement) in the course pages.</li>
+        <li>No advertising, and no advertising identifier collected by the app.</li>
+        <li>No analytics product (no page-view tracker, no crash reporter, no advertising measurement).</li>
         <li>No sale of personal information. We have no FinLit server on which to sell it.</li>
-        <li>No camera, photo library, contacts, or precise location requested by the course pages.</li>
+        <li>No camera, photo library, contacts, or precise location.</li>
         <li>No in-app purchases. Points are a lesson score. They cannot be exchanged for money.</li>
+        <li>The display typeface is a file shipped with the app (<code>fonts/</code>), not a download from another company.</li>
       </ul>
     </section>
 
     <section class="card">
       <h2 class="display">Children</h2>
-      <p>FinLit is made for children. The home page offers starting points it labels ages 5–8, 8–10, 10–12, and 13+.</p>
-      <p>United States law (the Children’s Online Privacy Protection Act, COPPA) treats a site or app directed to children under 13 with extra care. Personal information includes a child’s name or contact details, and it includes text a child types when that text is sent to an operator or to another company. Progress that never leaves the device is not collected by us.</p>
-      <p>The tutor and the Module 1 scoring request are a problem for a child-directed app: they can send a child’s words to Anthropic without a parent’s consent. The feedback link can take a child to an outside form with no adult check. Those behaviors are still in the code. They should be removed, or a parent should consent through a proper consent flow, before this app is submitted as a children’s app. A simple “I am a grown-up” button is not that consent.</p>
-      <p>We do not ask the child for a birth date, a parent’s email, or a photo. Please do not type a child’s name, school, or contact details into the tutor.</p>
+      <p>FinLit is made for children. The home page offers starting points labeled ages 5–8, 8–10, and 10–12. It does not ask the child for a birth date, a parent’s email, or a photo.</p>
+      <p>United States law (the Children’s Online Privacy Protection Act, COPPA) treats an app directed to children under 13 with extra care. Personal information includes a child’s name or contact details when that information is sent to the operator or to another company. Progress that never leaves the device is not collected by us. The lessons do not send what a child types.</p>
     </section>
 
     <section class="card">
@@ -143,7 +138,7 @@
 
     <section class="card">
       <h2 class="display">Changes</h2>
-      <p>If the course starts or stops sending information, this page should change in the same update. The date at the top is the date of this text.</p>
+      <p>If the course starts sending information off the device, this page should change in the same update. The date at the top is the date of this text.</p>
       <p class="muted">This page describes the FinLit files in the project as of November 30, 2026: the home page, the 52 module pages, and <code>finlit-core.js</code>. It is a plain-language description of that code, for families and for store review. It is not a substitute for advice from the owner’s own lawyer.</p>
     </section>
   </main>
