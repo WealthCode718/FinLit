@@ -130,6 +130,15 @@
     .hero h1{font-size:28px}
     .mod-status{font-size:12px}
   }
+  .site-foot{
+    display:flex; justify-content:center; gap:18px;
+    padding:4px 16px 28px; font-size:14px;
+  }
+  .site-foot a{
+    color:var(--ink-soft); font-weight:700; min-height:44px;
+    display:inline-flex; align-items:center;
+  }
+  .site-foot a:focus-visible{outline:3px solid var(--shell); outline-offset:2px}
 </style>
 </head>
 <body>
@@ -159,6 +168,10 @@
   </div>
 
   <main id="main"></main>
+  <footer class="site-foot" id="site-foot">
+    <a href="privacy.html">Privacy</a>
+    <a href="support.html">Support</a>
+  </footer>
 </div>
 
 <script src="finlit-core.js?v=20261008"></script>

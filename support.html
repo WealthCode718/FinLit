@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support — FinLit</title>
+<style>
+  :root{
+    --ink:#123a3f; --ink-soft:#3d6166; --lagoon:#ecf5f2; --card:#ffffff;
+    --sand:#f3ead8; --shell:#c96f4a; --night:#0e1b2c;
+    --radius:14px; --shadow:0 2px 10px rgba(18,58,63,.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{background:var(--lagoon); overflow-x:clip}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink); font-size:17px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:Georgia,"Times New Roman",serif; font-weight:700; letter-spacing:-.01em}
+  #app{max-width:560px; width:100%; margin:0 auto; min-height:100dvh}
+  .hero{background:linear-gradient(160deg,#0e1b2c 0%,#1b3a47 100%); padding:28px 20px 22px; color:#fff}
+  .logo{font-size:13px; letter-spacing:.18em; text-transform:uppercase; opacity:.7; margin-bottom:6px}
+  .hero h1{font-size:32px; line-height:1.1; color:#fff}
+  .hero p{font-size:15px; opacity:.8; margin-top:8px}
+  main{padding:16px 16px 28px}
+  .card{
+    background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:16px 16px 14px; margin-bottom:12px;
+  }
+  h2{font-size:20px; line-height:1.25; margin-bottom:8px}
+  p,li{font-size:16px}
+  p+p,ul{margin-top:8px}
+  ul{padding-left:1.15em}
+  li+li{margin-top:6px}
+  a{color:var(--shell); font-weight:700}
+  a:focus-visible{outline:3px solid var(--shell); outline-offset:2px}
+  .muted{color:var(--ink-soft); font-size:14px}
+  .fill{
+    background:var(--sand); border:2px dashed var(--shell); border-radius:12px;
+    padding:12px 14px; margin-top:10px;
+  }
+  .fill strong,.fill span{display:block}
+  .fill strong{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--shell); margin-bottom:4px}
+  .site-foot{
+    display:flex; justify-content:center; gap:18px;
+    padding:4px 16px 28px; font-size:14px;
+  }
+  .site-foot a{color:var(--ink-soft); min-height:44px; display:inline-flex; align-items:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hero">
+    <div class="logo">FinLit</div>
+    <h1 class="display">Support</h1>
+    <p>Help for families using the island course.</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2 class="display">What FinLit is</h2>
+      <p>FinLit is a financial-literacy course told as one story. Kai learns money on an island, from “what is money” through saving, banks, credit, jobs, taxes, and insurance. There are 52 modules. Each module has three lessons and a mastery check.</p>
+      <p>There is no account and nothing to buy. Points are a lesson score on this device.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="display">Progress lives on the device</h2>
+      <p>Finished lessons, points, words, and the place you left off are saved only in this device’s storage. We cannot see that save, and we cannot restore it if the device is cleared or the app is removed.</p>
+      <p>To start fresh, clear the app’s storage or the site data for FinLit, or uninstall and install again. That deletes the course progress on that device.</p>
+      <p>A grown-up can pick a later starting module from “Where should we start?” on the home page. Earlier modules stay open to visit.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="display">Read aloud</h2>
+      <p>On a module page, “Read to me” reads the lesson. It is on by default in Modules 1–11 and off after that. The choice is remembered on this device. The course does not use the microphone.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="display">Contact</h2>
+      <p>Write to the address below for help, privacy questions, or a correction. The address is a placeholder until the owner replaces it.</p>
+      <div class="fill">
+        <strong>Owner: fill this in before you submit</strong>
+        <span>[OWNER: public support email]</span>
+        <span>[OWNER: say who you are — a person or an organization]</span>
+      </div>
+      <p class="muted">This page shows the address as text so the app does not open an outside mail or web page. The home page still has a separate “Send feedback” button that opens a Google Form. That button is not repeated here. See the privacy page for what that form does.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="display">Privacy</h2>
+      <p>What the course stores, and what can leave the device, is on the <a href="privacy.html">privacy page</a>.</p>
+    </section>
+  </main>
+  <footer class="site-foot">
+    <a href="index.html">Modules</a>
+    <a href="privacy.html">Privacy</a>
+  </footer>
+</div>
+</body>
+</html>
