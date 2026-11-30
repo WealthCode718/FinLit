@@ -29,6 +29,99 @@
    - Starting a lesson over restores the state it had when first begun, so
      a replayed simulator can't double-count deposits.
 ===================================================================== */
+
+/* =====================================================================
+   APP SHELL — installed iOS/Android app (Capacitor).
+   Safe-area padding, service-worker registration, and external links.
+   The progress engine below is unchanged. On the plain website, sw.js
+   is absent and Capacitor is absent, so these hooks do nothing visible.
+===================================================================== */
+(function(){
+  function inset(edge){
+    return "var(--safe-area-inset-" + edge + ", env(safe-area-inset-" + edge + ", 0px))";
+  }
+  var vp = document.querySelector('meta[name="viewport"]');
+  if(vp){
+    if(vp.content.indexOf("viewport-fit") === -1)
+      vp.setAttribute("content", vp.getAttribute("content").replace(/\s+$/, "") + ", viewport-fit=cover");
+  } else if(document.head){
+    var meta = document.createElement("meta");
+    meta.name = "viewport";
+    meta.content = "width=device-width, initial-scale=1, viewport-fit=cover";
+    document.head.appendChild(meta);
+  }
+  if(document.head){
+    var css = document.createElement("style");
+    css.setAttribute("data-finlit-app", "safe-area");
+    css.textContent =
+      ":root{--finlit-sat:"+inset("top")+";--finlit-sab:"+inset("bottom")+";--finlit-sal:"+inset("left")+";--finlit-sar:"+inset("right")+"}"+
+      "#app{padding-left:var(--finlit-sal);padding-right:var(--finlit-sar)}"+
+      "#app>.hero{padding-top:calc(32px + var(--finlit-sat)) !important}"+
+      "#app>header{padding-top:calc(12px + var(--finlit-sat)) !important}"+
+      "#app>header+#main{padding-bottom:calc(110px + var(--finlit-sab)) !important}"+
+      "#app>.hero ~ #main{padding-bottom:calc(40px + var(--finlit-sab))}"+
+      "#tutorBtn{bottom:calc(16px + var(--finlit-sab)) !important;right:calc(16px + var(--finlit-sar)) !important}"+
+      "#tutorPanel .tp-in{padding-bottom:calc(18px + var(--finlit-sab)) !important}";
+    document.head.appendChild(css);
+  }
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+
+  function isNative(){
+    try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
+    catch(e){ return false; }
+  }
+  function isExternal(href){
+    try {
+      var u = new URL(href, window.location.href);
+      return (u.protocol === "http:" || u.protocol === "https:") && u.origin !== window.location.origin;
+    } catch(e){ return false; }
+  }
+  function openExternal(url){
+    var cap = window.Capacitor;
+    if(cap && typeof cap.nativePromise === "function"){
+      cap.nativePromise("InAppBrowser", "openInExternalBrowser", { url: url }).catch(function(){
+        if(typeof cap.nativePromise === "function")
+          cap.nativePromise("Browser", "open", { url: url }).catch(function(){});
+      });
+      return;
+    }
+    window.open(url, "_blank", "noopener");
+  }
+  document.addEventListener("click", function(e){
+    if(!isNative()) return;
+    var t = e.target;
+    var a = t && t.closest ? t.closest("a[href]") : null;
+    if(!a || !isExternal(a.href)) return;
+    e.preventDefault();
+    openExternal(a.href);
+  }, true);
+  var origOpen = window.open;
+  window.open = function(url){
+    try {
+      if(isNative() && typeof url === "string" && isExternal(url)){
+        openExternal(url);
+        return null;
+      }
+    } catch(err){}
+    return origOpen.apply(window, arguments);
+  };
+
+  function paintBars(){
+    if(!isNative() || !window.Capacitor || typeof window.Capacitor.nativePromise !== "function") return;
+    /* SystemBarsStyle.Dark ("DARK") means light icons on a dark background.
+       The hub hero is night-colored; lesson headers are light. */
+    var style = document.querySelector(".hero") ? "DARK" : "LIGHT";
+    window.Capacitor.nativePromise("SystemBars", "setStyle", { style: style }).catch(function(){});
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", paintBars);
+  else paintBars();
+})();
+
 (function(){
   const PLANNED_TOTAL = 52;
   const LEGACY_KEY = "finlit-legacy-xp";
