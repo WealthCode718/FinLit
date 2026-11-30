@@ -49,7 +49,7 @@ No personal data is collected, and lesson progress does not leave the device.
 | No link out without a parental gate | pass | `openGrownup` / `tryGrownup` in `index.html`. Footer links to `privacy.html` and `support.html` stay inside the app. |
 | Parental gate for the feedback form | pass | The check is a multiplication of two numbers from 7 to 12, not a yes/no “Are you an adult?” and not a birth year. Cancel does not open the page. [Apple’s kids page](https://developer.apple.com/kids/). |
 | Privacy policy matches the app | pass for the page, owner-action to publish | `privacy.html`. URL to enter once this is on the public site: `https://wealthcode718.github.io/FinLit/privacy.html`. Guideline 5.1.4. |
-| Support URL with a way to contact you | owner-action | `support.html` exists. The email is still `[OWNER: public support email]`. Guideline 1.5. |
+| Support URL with a way to contact you | owner-action | `support.html` exists. The email is still `PlayFinLit@gmail.com`. Guideline 1.5. |
 | Metadata does not say “for kids” unless the app is in the Kids Category | owner-action | `store/listing.md` uses “made for children” only for a Kids Category listing. Guideline 2.3.8. |
 | Age questionnaire matches the content | pass, if you copy `store/listing.md` | No violence, sexuality, substances, gambling, user-to-user chat, or unrestricted web. Expected calculated rating 4+. |
 | Privacy nutrition label | owner-action to enter it | **Data Not Collected.** [App privacy details](https://developer.apple.com/app-store/app-privacy-details/). |
@@ -99,7 +99,7 @@ The feedback form is not one of those types. FinLit does not collect or share it
 
 | Item | Status |
 | --- | --- |
-| `privacy.html` and `support.html` mark `[OWNER: public support email]` and `[OWNER: public contact name]` for the owner to replace | owner-action |
+| `privacy.html` and `support.html` mark `PlayFinLit@gmail.com` and `[OWNER: public contact name]` for the owner to replace | owner-action |
 | A code comment in `index.html` next to `FEEDBACK_URL` names an email address. Confirm it before publishing. Do not treat the comment as the live contact. | owner-action |
 
 ## Accounts
