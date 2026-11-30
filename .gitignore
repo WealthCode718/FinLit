@@ -1,2 +1,8 @@
 voice-key.txt
 .voice-key
+node_modules/
+www/
+.DS_Store
+android/keystore.properties
+*.keystore
+*.jks

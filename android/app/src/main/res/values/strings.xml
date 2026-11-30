@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FinLit</string>
+    <string name="title_activity_main">FinLit</string>
+    <string name="package_name">com.wealthcode718.finlit</string>
+    <string name="custom_url_scheme">com.wealthcode718.finlit</string>
+</resources>

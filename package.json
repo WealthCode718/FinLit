@@ -1,0 +1,31 @@
+{
+  "name": "finlit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FinLit kids financial-literacy course, packaged as an iOS and Android app with Capacitor.",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "assets": "node scripts/make-brand-assets.mjs && capacitor-assets generate --ios --android",
+    "sync": "npm run build && cap sync",
+    "android:assemble": "cd android && ./gradlew assembleDebug",
+    "android:debug": "npm run sync && npm run android:assemble",
+    "android:release": "npm run sync && cd android && ./gradlew assembleRelease",
+    "version:set": "node scripts/set-version.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/inappbrowser": "4.1.1",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/splash-screen": "8.0.2",
+    "@fontsource/fraunces": "5.3.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "8.6.3",
+    "sharp": "0.35.6"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
